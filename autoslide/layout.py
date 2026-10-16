@@ -7,7 +7,7 @@ render, which makes both halves testable on their own.
 """
 
 from dataclasses import dataclass, field
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
 from .models import Block, BlockType
 
@@ -79,6 +79,39 @@ def build_slide_layout(blocks: List[Block]) -> SlideLayout:
         ]
         sections.append(Section(columns=columns))
     return SlideLayout(sections=sections)
+
+
+def _is_content_slide(blocks: List[Block]) -> bool:
+    """Whether the slide renders as a normal frame (not cover, divider or hidden)."""
+    if any(b.type in (BlockType.TITLE_PAGE, BlockType.SECTION) for b in blocks):
+        return False
+    title = next((b for b in blocks if b.type == BlockType.SLIDE_TITLE), None)
+    return not (title and (title.metadata or {}).get("hide_slide", False))
+
+
+def chapter_progress(slides: List[List[Block]]) -> List[Optional[Tuple[int, int]]]:
+    """Position in the current ``##`` chapter reached on each slide.
+
+    The k-th of n content slides in a chapter gets ``(k, n)``, so the last one
+    is always ``(n, n)``. Covers, section dividers and hidden slides get
+    ``None`` and are not counted. Slides before the first ``##`` form an
+    unnamed chapter.
+    """
+    progress: List[Optional[Tuple[int, int]]] = [None] * len(slides)
+    chapter: List[int] = []
+
+    def close():
+        for position, index in enumerate(chapter, start=1):
+            progress[index] = (position, len(chapter))
+        chapter.clear()
+
+    for index, blocks in enumerate(slides):
+        if any(b.type == BlockType.SECTION for b in blocks):
+            close()
+        elif _is_content_slide(blocks):
+            chapter.append(index)
+    close()
+    return progress
 
 
 def _split_on(blocks: List[Block], separator: BlockType) -> List[List[Block]]:

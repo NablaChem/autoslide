@@ -405,6 +405,9 @@ class MarkdownBeamerParser:
                 figures.generate_figure_file(
                     code, block_type, hash_filename, has_columns, generated_dir, is_poster=self.is_poster
                 )
+            figure_info["image_block"].metadata["height_fraction"] = figures.height_fraction(
+                hash_path, has_columns, is_poster=self.is_poster
+            )
 
         # Delete stale generated figures not used in this run
         for fname in os.listdir(generated_dir):

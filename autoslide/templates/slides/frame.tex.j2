@@ -5,6 +5,7 @@
      title, frame_options, summary (bool)
      layout, render_block   see slides/layout.tex.j2
      footnotes              footnotes.FootnoteList
+     progress               (slides reached, slides in chapter), or None
 #>
 <% block frame_open %>
 <% if summary %>
@@ -28,6 +29,18 @@
 <% endif %>
 <% endblock %>
 \end{minipage}
+<% block progress_bar %>
+<% if progress %>
+<# One segment per slide reached; each ends a gap short of the next one,
+   except the chapter's last, which runs to the page edge. #>
+<% set reached, total = progress %>
+\begin{tikzpicture}[remember picture,overlay]
+<% for slide in range(reached) %>
+\fill[<< theme.colors.progress or theme.colors.primary >>] ([xshift=<< "%.4f" | format(slide / total) >>\paperwidth]current page.south west) rectangle ++(<% if slide + 1 < total %>{<< "%.4f" | format(1 / total) >>\paperwidth-<< theme.layout.progress_gap >>}<% else %><< "%.4f" | format(1 / total) >>\paperwidth<% endif %>,<< theme.layout.progress_height >>);
+<% endfor %>
+\end{tikzpicture}
+<% endif %>
+<% endblock %>
 \end{frame}
 <% if summary %>
 \setbeamercolor{frametitle}{bg=<< theme.colors.primary >>, fg=<< theme.colors.on_primary >>}

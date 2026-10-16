@@ -13,7 +13,7 @@ Nothing here should contain a LaTeX string.
 
 import sys
 from dataclasses import dataclass
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 from . import code, equations, footnotes as footnotes_mod, icons, inline, templating
 from .cache import OutputCache
@@ -23,6 +23,7 @@ from .layout import (
     PosterBox,
     build_poster_layout,
     build_slide_layout,
+    chapter_progress,
 )
 from .lists import parse_list
 from .models import Block, BlockType
@@ -114,7 +115,11 @@ class SlideRenderer:
     # -- documents ----------------------------------------------------
 
     def render_document(self, slides: List[List[Block]], title: str = "Presentation") -> str:
-        frames = [self.render_slide(blocks) for blocks in slides]
+        progress = chapter_progress(slides)
+        frames = [
+            self.render_slide(blocks, progress=position)
+            for blocks, position in zip(slides, progress)
+        ]
         return self.engine.render(
             "slides/document.tex.j2",
             slides=[frame for frame in frames if frame],
@@ -130,16 +135,18 @@ class SlideRenderer:
 
     # -- slides -------------------------------------------------------
 
-    def render_slide(self, blocks: List[Block]) -> str:
-        key = self.cache.key(blocks, mode=self.mode, tracing=self.tracing)
+    def render_slide(self, blocks: List[Block], progress: Optional[Tuple[int, int]] = None) -> str:
+        key = self.cache.key(
+            blocks, mode=self.mode, tracing=self.tracing, progress=progress
+        )
         cached = self.cache.get(key)
         if cached is not None:
             return cached
-        latex = self._render_slide(blocks)
+        latex = self._render_slide(blocks, progress)
         self.cache.put(key, latex)
         return latex
 
-    def _render_slide(self, blocks: List[Block]) -> str:
+    def _render_slide(self, blocks: List[Block], progress: Optional[Tuple[int, int]] = None) -> str:
         types = {block.type for block in blocks}
 
         if BlockType.TITLE_PAGE in types:
@@ -165,6 +172,7 @@ class SlideRenderer:
             render_block=self.render_block,
             footnotes=self._footnotes(blocks),
             width=self.theme.layout.footnote_width,
+            progress=progress,
         )
 
     def _frame_options(self, types, footline: str) -> str:

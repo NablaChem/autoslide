@@ -1,4 +1,5 @@
 import os
+import re
 import sys
 import hashlib
 import json
@@ -36,6 +37,13 @@ def generate_figure_file(
             f"{filename}: Warning: plot code passes its own figsize, overriding the "
             "canvas size autoslide otherwise keeps consistent across figures - this "
             "may lead to inconsistent layout.",
+            file=sys.stderr,
+        )
+    if "fontsize" in code:
+        print(
+            f"{filename}: Warning: plot code passes its own fontsize, overriding the "
+            "font sizes autoslide otherwise keeps consistent across figures - this "
+            "may lead to inconsistent text sizes.",
             file=sys.stderr,
         )
 
@@ -90,6 +98,9 @@ PLOT_STYLE = {
     "label_size": 25,  # Axis labels
     "tick_size": 25,  # Tick labels
     "legend_size": 25,  # Legend font size
+    "slide_text_scale": 0.8,  # Axis label, tick label and legend scale on slides (not posters)
+    # Bumped when the generation script changes in a way that alters the output
+    "script_version": 2,
     # Line and marker sizes
     "line_width": 2,
     "marker_size": 12,
@@ -102,6 +113,38 @@ PLOT_STYLE = {
 }
 
 
+def canvas_size(has_columns: bool = False, is_poster: bool = False):
+    """Configured figsize (width, height) in inches for a layout."""
+    if is_poster:
+        return PLOT_STYLE["figsize_poster_columns" if has_columns else "figsize_poster_single"]
+    if has_columns:
+        return PLOT_STYLE["figsize_two_column"]
+    return PLOT_STYLE["figsize_single_column"]
+
+
+def height_fraction(path: str, has_columns: bool = False, is_poster: bool = False) -> float:
+    """Fraction of the configured canvas height a generated figure kept.
+
+    Saving crops empty bands above and below the plot (e.g. a row of
+    equal-aspect panels on a wide canvas) but keeps the canvas width. Scaling
+    the image's height limit by this fraction keeps it at the same on-slide
+    scale as an uncropped figure. Returns 1 if the plot code set its own
+    figsize (the width no longer matches) or the size can't be read.
+    """
+    try:
+        with open(path, "rb") as f:
+            match = re.search(rb"/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]", f.read())
+    except OSError:
+        return 1.0
+    if not match:
+        return 1.0
+    width, height = (float(v) / 72 for v in match.groups())
+    canvas_width, canvas_height = canvas_size(has_columns, is_poster)
+    if abs(width - canvas_width) > 0.01:
+        return 1.0
+    return min(1.0, height / canvas_height)
+
+
 def create_matplotlib_script(
     user_code: str,
     block_type: BlockType,
@@ -111,19 +154,20 @@ def create_matplotlib_script(
 ) -> str:
     """Create complete Python script for matplotlib figure generation."""
 
-    # Determine figure parameters based on layout
-    if is_poster:
-        figsize = str(PLOT_STYLE["figsize_poster_columns" if has_columns else "figsize_poster_single"])
-    elif has_columns:
-        figsize = str(PLOT_STYLE["figsize_two_column"])
-    else:
-        figsize = str(PLOT_STYLE["figsize_single_column"])
+    figsize = str(canvas_size(has_columns, is_poster))
 
     # Extract style parameters
     font_size = str(PLOT_STYLE["font_size"])
-    label_size = str(PLOT_STYLE["label_size"])
-    tick_size = str(PLOT_STYLE["tick_size"])
-    legend_size = str(PLOT_STYLE["legend_size"])
+    label_size = PLOT_STYLE["label_size"]
+    tick_size = PLOT_STYLE["tick_size"]
+    legend_size = PLOT_STYLE["legend_size"]
+    if not is_poster:
+        label_size *= PLOT_STYLE["slide_text_scale"]
+        tick_size *= PLOT_STYLE["slide_text_scale"]
+        legend_size *= PLOT_STYLE["slide_text_scale"]
+    label_size = str(label_size)
+    tick_size = str(tick_size)
+    legend_size = str(legend_size)
     line_width = str(PLOT_STYLE["line_width"])
     marker_size = str(PLOT_STYLE["marker_size"])
     spine_width = str(PLOT_STYLE["spine_width"])
@@ -200,7 +244,14 @@ try:
 except:
     plt.rcParams['font.family'] = 'sans-serif'
 plt.rcParams['mathtext.fontset'] = 'custom'
+# A custom fontset resolves every slot on first use; left unset, mathtext.cal
+# falls back to 'cursive' (Apple Chancery on macOS, which reports weight 0 and
+# triggers a findfont warning). Pin them all to Fira.
+plt.rcParams['mathtext.rm'] = 'Fira Sans Extra Condensed'
 plt.rcParams['mathtext.it'] = 'Fira Sans Extra Condensed:italic'
+plt.rcParams['mathtext.bf'] = 'Fira Sans Extra Condensed:bold'
+plt.rcParams['mathtext.sf'] = 'Fira Sans Extra Condensed'
+plt.rcParams['mathtext.cal'] = 'Fira Sans Extra Condensed:italic'
 plt.rcParams['mathtext.default'] = 'regular'
 
 plt.rcParams['font.size'] = {font_size}
@@ -244,9 +295,22 @@ if len(plt.get_fignums()) > 1:
         file=sys.stderr,
     )
 
-# Save figure at the exact configured figsize (see note above - no bbox_inches='tight')
+# Save figure at the configured width (see note above - no bbox_inches='tight').
+# Only empty bands above and below the content are cropped, e.g. when
+# equal-aspect panels can't fill the canvas height; the height limit on the
+# slide is scaled down by the same fraction (see height_fraction()), so the
+# plot keeps the same on-slide scale as an uncropped one. The kept margin
+# matches tight_layout's padding, so plots that fill the canvas are unchanged.
 plt.tight_layout()
-plt.savefig('{output_filename}', format='pdf', dpi=300)
+from matplotlib.transforms import Bbox
+fig = plt.gcf()
+width, height = fig.get_size_inches()
+content = fig.get_tightbbox(fig.canvas.get_renderer())
+pad = 1.08 * plt.rcParams['font.size'] / 72
+bottom = max(0.0, content.y0 - pad)
+top = min(height, content.y1 + pad)
+plt.savefig('{output_filename}', format='pdf', dpi=300,
+            bbox_inches=Bbox([[0, bottom], [width, top]]))
 plt.close()
 """
     return script

@@ -35,13 +35,15 @@ def image_spec(
         scale = float(factor)
 
     width_limit, height_limit, shift = getattr(theme.images, context)
+    # A generated figure cropped to its content keeps its on-slide scale
+    height_fraction = block.metadata.get("height_fraction", 1.0)
     shift_length = f"{shift:g}em"
     subdir = "generated/" if block.metadata.get("generated", False) else ""
 
     return ImageSpec(
         path=f"../assets/{subdir}{image_file}",
         width=f"{width_limit * scale}\\linewidth",
-        height=f"{height_limit * scale}\\textheight",
+        height=f"{height_limit * scale * height_fraction:g}\\textheight",
         shift=shift_length,
         caption=block.metadata.get("caption", ""),
     )

@@ -293,6 +293,7 @@ def scale_for_label_size(measurements: "Measurements", config):
         horizontal_padding_pt=config.horizontal_padding_pt * factor,
         stem_above_pt=config.stem_above_pt * factor,
         stem_below_pt=config.stem_below_pt * factor,
+        min_leader_pt=config.min_leader_pt * factor,
         above_label_offset_pt=config.above_label_offset_pt * factor,
         label_nudge_pt=config.label_nudge_pt * factor,
         label_xshift_below=_scale_length(config.label_xshift_below, factor),
@@ -657,6 +658,11 @@ def _annotation_option_obstacles(
     if node_shifts[i] < 0 and position == "above":
         return None
     if node_shifts[i] > 0 and position == "below":
+        return None
+    # The leader is drawn from the stem bar out to ``level``; at a level that
+    # doesn't clear the bar it has no length and the label slides under the bar.
+    stem = config.stem_above_pt if position == "above" else config.stem_below_pt
+    if level - stem < config.min_leader_pt:
         return None
     if i not in bounding_boxes or i not in node_positions:
         return (None, None)

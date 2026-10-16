@@ -144,3 +144,38 @@ def test_labels_that_cannot_fit_anywhere_fall_back():
     # Nothing fits; the fallback places everything below rather than crashing.
     assert not above
     assert set(below) == {1, 2, 3, 4}
+
+
+# ── leader lines must actually reach from the stem bar to the label ──────────
+
+def test_superscript_label_gets_a_visible_leader():
+    """placement.md: N in the sum's upper limit has nothing above it, so the
+    innermost above level was free - but that level coincided with the stem
+    bar, drawing a zero-length leader with the label tucked under the bar."""
+    from autoslide.equations import build_annotation_draws
+
+    specs = [
+        (r"{c_\mu}", "Koeffizient, Komponente des Vektors"),
+        (r"{\phi_\mu(\mathbf{r})}", "Basisfunktion"),
+        ("N", "Größe der Basis"),
+    ]
+    node_names = {1: "node2", 2: "node1", 3: "node3"}
+    measurements = Measurements(
+        bounding_boxes={
+            1: LabelBox(130.03998, 6.024, 1.63998),
+            2: LabelBox(48.56, 6.024, 0.08798),
+            3: LabelBox(56.464, 6.024, 0.08798),
+        },
+        node_positions={1: 179.31699, 2: 200.75865, 3: 163.32858},
+        node_shifts={1: 0.0, 2: 0.0, 3: 15.7142},
+        eq_height=20.68893, eq_depth=15.21396,
+        content_left_pt=13.6572, content_right_pt=441.58688,
+        page_width_pt=455.24408, page_height_pt=256.0748, baseline_y=85.12466,
+    )
+    above, below = find_optimal_placement(specs, measurements, node_names)
+    assert 3 in above, "N sits in a superscript and must be labelled above"
+
+    for draw in build_annotation_draws(specs, node_names, above, below):
+        assert abs(draw.leader_pt) > abs(draw.stem_pt), (
+            f"{draw.text!r}: leader {draw.stem_pt}pt -> {draw.leader_pt}pt has no length"
+        )

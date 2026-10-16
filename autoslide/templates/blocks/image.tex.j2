@@ -1,8 +1,14 @@
-<# An image or generated figure. Context: image (images.ImageSpec). #>
-\begin{center}
+<# An image or generated figure. Context: image (images.ImageSpec).
+
+   Spaced above like a center environment, but nothing is added below: the
+   following paragraph or list brings its own \parskip/\topsep, which is
+   cancelled here, so text sits right under the image (generated figures
+   already carry their own bottom margin) and at least one line of text
+   fits below a full-height plot. #>
+\par\vspace{\topsep}{\centering
     \vspace{<< image.shift >>}
-\includegraphics[width=<< image.width >>,height=<< image.height >>,keepaspectratio]{<< image.path >>}
-\end{center}
+\includegraphics[width=<< image.width >>,height=<< image.height >>,keepaspectratio]{<< image.path >>}\par}
+\vspace{-\parskip}
 <% block caption %>
 <% if image.caption %>
 \vspace{-1em}

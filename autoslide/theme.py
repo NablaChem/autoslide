@@ -43,6 +43,9 @@ class Colors:
     table_header_bg: str = "ncblue!20"
     table_row_bg: str = "ncblue!10"
     icon_bg: str = "ncblue!20"
+    #: Chapter progress bar along the bottom edge of content slides; empty
+    #: means it follows ``primary``.
+    progress: str = ""
 
 
 @dataclass(frozen=True)
@@ -94,6 +97,10 @@ class Layout:
     frame_title_height: str = "2.5ex"
     frame_title_depth: str = "1ex"
     frame_title_padding: str = "1em"
+    progress_height: str = "1pt"
+    #: Gap closing each slide's segment of the progress bar, except the
+    #: chapter's last, so the segment width shows how many slides remain.
+    progress_gap: str = "1pt"
 
 
 @dataclass(frozen=True)
@@ -182,6 +189,9 @@ class Annotations:
     #: Gap between the marked symbol and where the leader line starts.
     stem_above_pt: float = 12.0
     stem_below_pt: float = 5.0
+    #: Shortest leader line drawn from the stem bar out to a label; levels
+    #: closer to the symbol than stem + this are never offered.
+    min_leader_pt: float = 5.0
     #: The label sits this much closer to the equation than its leader line ends.
     above_label_offset_pt: float = -5.0
     label_nudge_pt: float = 3.0
