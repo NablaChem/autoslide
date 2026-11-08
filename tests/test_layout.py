@@ -46,17 +46,6 @@ def test_title_only_slide_has_no_sections(parse):
     assert not build_slide_layout(parse("### Slide ###")[0]).sections
 
 
-def test_list_followed_by_list_is_flagged(parse):
-    layout = build_slide_layout(parse("### Slide ###\n- one\n\n- two")[0])
-    items = layout.sections[0].columns[0].items
-    assert [i.followed_by_list for i in items] == [True, False]
-
-
-def test_list_followed_by_text_is_not_flagged(parse):
-    layout = build_slide_layout(parse("### Slide ###\n- one\n\nsome text")[0])
-    assert layout.sections[0].columns[0].items[0].followed_by_list is False
-
-
 # -- poster ---------------------------------------------------------------
 
 

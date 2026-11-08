@@ -6,10 +6,14 @@
      above_vspace_pt    room the labels above need beyond the equation itself
      below_vspace_pt    likewise below
      mode               "slide" or "poster" - posters get no equation numbers
+
+   A tight box like every block: the labels are part of the block, so their
+   overhang (above/below_vspace_pt) is reserved inside it, but nothing else is
+   added - the gap to the neighbours comes from spacing.block_gap.
 #>
 <% block heading %>
 <% if heading %>
-\textbf{\textcolor{<< theme.colors.primary >>}{<< heading | inline >>}}
+\textbf{\textcolor{<< theme.colors.primary >>}{<< heading | inline >>}}\par
 <% endif %>
 <% endblock %>
 <% if above_vspace_pt > 0 %>
@@ -25,8 +29,15 @@
 \abovedisplayskip=0pt\belowdisplayskip=0pt\begin{align}<< equation >>\end{align}
 <% endif %>
 <% endblock %>
+<# The \par right after the display drops the empty paragraph TeX resumes
+   there; anything typeset before it (even a zero-size overlay) would become
+   an empty line a \baselineskip tall. #>
+\par
 <% if annotations %>
 <% block annotations %>
+<# Overlay coordinates are absolute, so the picture can sit anywhere; a
+   zero-size \hbox in vertical mode keeps it from starting a paragraph. #>
+\nointerlineskip\hbox{%
 \begin{tikzpicture}[remember picture, overlay]
 <% for a in annotations %>
     %<< a.side >> annotation on << a.node >>
@@ -38,13 +49,9 @@
     \node[<< a.side >>=<< a.label_offset_pt | num >>pt of << a.node >>.base,anchor=<< a.anchor >>,inner sep=0,outer sep=0,xshift=<< a.xshift >>,yshift=<< a.yshift >>,text=<< theme.colors.primary >>] {\annotationtext{<< a.text >>}};
 
 <% endfor %>
-\end{tikzpicture}
+\end{tikzpicture}}
 <% endblock %>
 <% endif %>
 <% if below_vspace_pt > 0 %>
-<# An overlay tikzpicture leaves an open paragraph, so a bare \vspace here
-   would be absorbed instead of pushing the next block down. \par alone would
-   also let LaTeX auto-insert \parskip on top of below_vspace_pt, doubling the
-   gap; zero it locally so below_vspace_pt is the only spacing added. #>
-{\parskip=0pt\par}\vspace{<< "%.2f" | format(below_vspace_pt) >>pt}
+\vspace{<< "%.2f" | format(below_vspace_pt) >>pt}
 <% endif %>

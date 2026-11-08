@@ -114,6 +114,13 @@
 \setlength{\leftmargini}{<< theme.layout.itemize_margins[0] >>}
 \setlength{\leftmarginii}{<< theme.layout.itemize_margins[1] >>}
 \setlength{\leftmarginiii}{<< theme.layout.itemize_margins[2] >>}
+<# A top-level list is a block, and blocks add no space outside themselves:
+   zero the \topsep a first-level list (also Verbatim's) puts above and below
+   it. Both copies, since every \normalsize re-\let's \@listi from \@listI. #>
+\makeatletter
+\g@addto@macro\@listi{\topsep\z@\partopsep\z@}
+\g@addto@macro\@listI{\topsep\z@\partopsep\z@}
+\makeatother
 <% endblock %>
 
 <% block annotation_font %>

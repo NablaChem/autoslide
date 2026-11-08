@@ -31,12 +31,12 @@ STRUCTURAL_TYPES = {
 
 @dataclass
 class LayoutItem:
-    """One renderable block plus the context a renderer needs to space it."""
+    """One renderable block in a column.
+
+    Spacing between items is not decided here: see ``spacing.block_gap``.
+    """
 
     block: Block
-    #: True when the next renderable block in this column is another list -
-    #: consecutive single-item lists need a wider break between them.
-    followed_by_list: bool = False
 
 
 @dataclass
@@ -125,11 +125,9 @@ def _split_on(blocks: List[Block], separator: BlockType) -> List[List[Block]]:
 
 
 def _build_column(blocks: List[Block]) -> Column:
-    renderable = [b for b in blocks if b.type not in STRUCTURAL_TYPES]
-    items = [LayoutItem(block=b) for b in renderable]
-    for index, item in enumerate(items[:-1]):
-        item.followed_by_list = renderable[index + 1].type == BlockType.LIST
-    return Column(items=items)
+    return Column(
+        items=[LayoutItem(block=b) for b in blocks if b.type not in STRUCTURAL_TYPES]
+    )
 
 
 # ----------------------------------------------------------------------

@@ -20,11 +20,7 @@ class ListModel:
 
     @property
     def compact(self) -> bool:
-        """A lone item without children renders as plain lines, not an itemize.
-
-        This keeps consecutive one-liner lists in a single LaTeX paragraph so
-        ``\\parskip`` doesn't open a gap between them.
-        """
+        """A lone item without children renders as plain lines, not an itemize."""
         return len(self.items) == 1 and not self.items[0].children
 
     @property

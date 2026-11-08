@@ -84,10 +84,8 @@ class Layout:
     contact_gap: str = "2em"
     parskip: str = "1.5em"
     itemize_margins: Tuple[str, str, str] = ("1em", "2em", "3em")
-    itemize_raise: str = "-0.3em"
-    #: Line break after a single-item list; widened when another list follows.
-    compact_list_break: str = "0pt"
-    compact_list_break_before_list: str = "0.5em"
+    #: Pulls an image caption up into the image's own bottom margin.
+    image_caption_raise: str = "-1em"
     footnote_width: str = "0.95\\paperwidth"
     table_rule_width: str = "1.33pt"
     table_column_spec: str = "l"
@@ -101,6 +99,29 @@ class Layout:
     #: Gap closing each slide's segment of the progress bar, except the
     #: chapter's last, so the segment width shows how many slides remain.
     progress_gap: str = "1pt"
+
+
+@dataclass(frozen=True)
+class Spacing:
+    """Gap between two consecutive blocks; see ``spacing.block_gap``.
+
+    ``gaps[before][after]`` is keyed by ``BlockType`` value (``"text"``,
+    ``"list"``, ``"annotated_equation"``, ...) with ``"*"`` matching any type.
+    Gaps are measured between the blocks' tight boxes - nothing else adds
+    space between blocks. Use em so posters scale with their type size.
+    """
+
+    default: str = "0.8em"
+    gaps: Dict[str, Dict[str, str]] = field(
+        default_factory=lambda: {
+            # A caption-less image (generated figures especially) already
+            # carries white margin of its own.
+            "image": {"*": "0.2em"},
+            "*": {"image": "0.5em"},
+            # Consecutive one-line lists read as one group.
+            "list": {"list": "0.5em"},
+        }
+    )
 
 
 @dataclass(frozen=True)
@@ -131,11 +152,11 @@ class PosterLayout:
 
 @dataclass(frozen=True)
 class ImageScaling:
-    """(width x \\linewidth, height x \\textheight, vertical shift in em)."""
+    """(width x \\linewidth, height x \\textheight)."""
 
-    slide: Tuple[float, float, float] = (1.5, 0.76, 0.0)
-    column: Tuple[float, float, float] = (1.0, 0.76, -0.5)
-    poster: Tuple[float, float, float] = (0.95, 0.55, 0.0)
+    slide: Tuple[float, float] = (1.5, 0.76)
+    column: Tuple[float, float] = (1.0, 0.76)
+    poster: Tuple[float, float] = (0.95, 0.55)
 
 
 @dataclass(frozen=True)
@@ -158,12 +179,6 @@ class Annotations:
     #: Caps the ink raster so an A0 poster page doesn't blow up memory; the
     #: effective dpi is lowered to fit (poster text is proportionally larger).
     ink_max_megapixels: float = 12.0
-    #: Minimum vertical gap kept above/below an equation regardless of
-    #: annotations, so a plain equation and an annotated one leave the same
-    #: outer margin to the surrounding text. Annotation geometry only ever
-    #: widens this floor, never shrinks it.
-    base_above_vspace_pt: float = 2.0
-    base_below_vspace_pt: float = 6.0
     clearance_pt: float = 2.0
     leader_half_width_pt: float = 2.0
     leader_clearance_pt: float = 1.5
@@ -206,7 +221,8 @@ class Theme:
     colors: Colors = field(default_factory=Colors)
     fonts: Fonts = field(default_factory=Fonts)
     layout: Layout = field(default_factory=Layout)
-    poster: PosterLayout = field(default_factory=PosterLayout)
+    spacing: Spacing = field(default_factory=Spacing)
+    poster:PosterLayout = field(default_factory=PosterLayout)
     images: ImageScaling = field(default_factory=ImageScaling)
     icons: Icons = field(default_factory=Icons)
     annotations: Annotations = field(default_factory=Annotations)

@@ -2,6 +2,19 @@
    Context:
      layout        layout.SlideLayout
      render_block  callable(LayoutItem, has_columns) -> LaTeX
+     block_gap     callable(Block before, Block after) -> LaTeX length
+
+   Every block is a tight box: it starts in vertical mode, the \par after it
+   returns to vertical mode, and it adds no space of its own outside itself.
+   The only space between two blocks is block_gap's, and \nointerlineskip
+   keeps TeX from adding baselineskip glue on top of it.
+
+   Columns align on the top edge of their first block. A beamer column opens
+   with \leavevmode; ending that paragraph at once leaves a zero-height first
+   line, which becomes the [t] column's reference point, and
+   \nointerlineskip puts the first block's top edge right on it. Without
+   this a [t] column aligns on its first *baseline*, which for an image is
+   its bottom edge.
 #>
 <% for section in layout.sections %>
 <% if not loop.first %>
@@ -14,8 +27,13 @@
 <% else %>
 \begin{column}[t]{\textwidth}
 <% endif %>
+\par\nointerlineskip
 <% for item in column.items %>
+<% if not loop.first %>
+\nointerlineskip\vspace{<< block_gap(loop.previtem.block, item.block) >>}
+<% endif %>
 << render_block(item, section.has_columns) >>
+\par
 <% endfor %>
 \end{column}
 <% endfor %>

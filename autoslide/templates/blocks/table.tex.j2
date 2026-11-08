@@ -1,6 +1,8 @@
-<# A markdown table. Context: table (tables.TableModel). #>
+<# A markdown table. Context: table (tables.TableModel).
+   Centred without the center environment, whose \topsep would put space
+   outside the block - spacing between blocks is spacing.block_gap's. #>
 <% set rule = theme.layout.table_rule_width %>
-\begin{center}
+{\centering
 \begin{tabular}{<< theme.layout.table_column_spec * table.columns >>}
 <% block header %>
 \arrayrulecolor{<< theme.colors.table_header_bg >>}\specialrule{<< rule >>}{0pt}{0pt}\arrayrulecolor{black}
@@ -12,5 +14,4 @@
 <% if row.shaded %>\rowcolor{<< theme.colors.table_row_bg >>}<% endif %><% for cell in row.cells %><< cell | inline >><% if not loop.last %> & <% endif %><% endfor %> \\
 <% endfor %>
 <% endblock %>
-\end{tabular}
-\end{center}
+\end{tabular}\par}

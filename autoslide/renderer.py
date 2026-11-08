@@ -15,7 +15,7 @@ import sys
 from dataclasses import dataclass
 from typing import List, Optional, Tuple
 
-from . import code, equations, footnotes as footnotes_mod, icons, inline, templating
+from . import code, equations, footnotes as footnotes_mod, icons, inline, spacing, templating
 from .cache import OutputCache
 from .images import image_spec
 from .layout import (
@@ -170,6 +170,7 @@ class SlideRenderer:
             summary=bool(metadata.get("section_summary", False)),
             layout=build_slide_layout(blocks),
             render_block=self.render_block,
+            block_gap=self.block_gap,
             footnotes=self._footnotes(blocks),
             width=self.theme.layout.footnote_width,
             progress=progress,
@@ -216,7 +217,7 @@ class SlideRenderer:
         renderer = self._BLOCK_RENDERERS.get(block.type)
         latex = renderer(self, item, has_columns) if renderer else block.content
         # Blocks never carry trailing whitespace: vertical spacing between
-        # blocks is the layout template's business, not a block's.
+        # blocks is block_gap's business, not a block's.
         latex = latex.rstrip()
 
         if self.tracing and block.type != BlockType.CODE:
@@ -224,19 +225,16 @@ class SlideRenderer:
             latex = self.engine.render_block("blocks/tracing.tex.j2", content=latex)
         return latex
 
+    def block_gap(self, before: Block, after: Block) -> str:
+        """Gap between two consecutive blocks. Called from the layout template."""
+        return spacing.block_gap(before, after, self.theme)
+
     def _render_text(self, item: LayoutItem, has_columns: bool) -> str:
         return inline.format_inline(item.block.content)
 
     def _render_list(self, item: LayoutItem, has_columns: bool) -> str:
-        layout = self.theme.layout
         return self.engine.render_block(
-            "blocks/list.tex.j2",
-            list=parse_list(item.block.content),
-            trailing_break=(
-                layout.compact_list_break_before_list
-                if item.followed_by_list
-                else layout.compact_list_break
-            ),
+            "blocks/list.tex.j2", list=parse_list(item.block.content)
         )
 
     def _render_table(self, item: LayoutItem, has_columns: bool) -> str:
@@ -338,6 +336,7 @@ class PosterRenderer(SlideRenderer):
             box=box,
             layout=box.layout,
             render_block=self.render_block,
+            block_gap=self.block_gap,
             footnotes=footnotes_mod.collect_footnotes(box.footnotes),
             width="\\linewidth",
         )

@@ -138,6 +138,24 @@ override usually replaces just one named block:
 
 Editing a template invalidates the output cache automatically.
 
+### Spacing between blocks
+
+Every block renders as a tight box with no space of its own above or below.
+The gap between two consecutive blocks in a column comes from one function,
+`spacing.block_gap(before, after)`, which sees only those two blocks. By
+default it looks the pair up in `theme.spacing`, keyed by block type with `*`
+as a wildcard:
+
+```python
+# autoslide_theme.py
+from autoslide.theme import Spacing, default_theme
+
+theme = default_theme().replace(spacing=Spacing(
+    default="0.8em",
+    gaps={"text": {"annotated_equation": "1.2em"}, "*": {"image": "0.5em"}},
+))
+```
+
 ### What each template does
 
 | Template | Renders |
