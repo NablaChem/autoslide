@@ -233,6 +233,11 @@ def create_tikzmarknode_equation_new(
             f"inner sep={theme.annotations.node_inner_sep},outer sep=0pt]"
             f"{{{node_name}}}{{{exact_string}\\mathstrut}}"
         )
+        # A sub-/superscript argument must be a single token or a braced group:
+        # replacing e.g. the ``{i}`` of ``\sum_{i}`` would otherwise leave
+        # ``\sum_\tikzmarknode[...]{...}{...}``, which does not compile.
+        if before.rstrip().endswith(("_", "^")):
+            wrapped = f"{{{wrapped}}}"
         result = before + wrapped + after
 
     return result, node_names, node_counter
@@ -495,7 +500,7 @@ def measure_annotation_bounding_boxes(
 
         if result.returncode != 0:
             raise RuntimeError(
-                f"LaTeX compilation failed with return code {result.returncode}, see {temp_dir} for details.\n"
+                f"LaTeX compilation failed with return code {result.returncode}.\n"
             )
 
         measurements = parse_measurements_from_log(
