@@ -117,12 +117,14 @@ class Spacing:
             # A caption-less image (generated figures especially) already
             # carries white margin of its own.
             "image": {"*": "0.2em"},
-            "*": {"image": "0.5em"},
+            # Structures and flowcharts sit between list items like an
+            # inline element. (One "*" entry: a dict literal keeps only the
+            # last of repeated keys.)
+            "*": {"image": "0.5em", "structure": "0.5em", "flowchart": "0.5em"},
             # Consecutive one-line lists read as one group.
             "list": {"list": "0.5em"},
-            # Structures sit between list items like an inline element.
             "structure": {"*": "0.5em"},
-            "*": {"structure": "0.5em"},
+            "flowchart": {"*": "0.5em"},
         }
     )
 
@@ -177,6 +179,65 @@ class Structures:
     poster_bond_length: str = "2cm"
     #: Vertical gap between molecules stacked inside a column.
     stack_gap: str = "0.5em"
+
+
+@dataclass(frozen=True)
+class Flowcharts:
+    """Style table of ```flowchart blocks; see ``flowcharts.py``.
+
+    Classes are colours, not meanings: a node or edge without ``class`` is
+    drawn in ``default_color`` with an unfilled box, ``class=<colour>`` gives
+    a box bordered in that colour and filled with a light tint of it (or an
+    arrow in that colour). ``grey`` - the default for clusters - has a thin
+    border, for grouping. Edge labels take their arrow's colour; all other
+    text is ``text_color`` regardless of class.
+    Lengths are in canvas units (pt or inch, as dot expects) and scale with
+    the flowchart like a figure's.
+    """
+
+    #: Light, like the slide body text.
+    font: str = "Fira Sans Light"
+    text_color: str = "#0A2D64"
+    default_color: str = "#0A2D64"
+    colors: Dict[str, str] = field(
+        default_factory=lambda: {
+            "blue": "#0A2D64",  # ncblue
+            "orange": "#DD9633",  # ncorange
+            "red": "#D62728",  # matplotlib tab:red
+            "purple": "#9467BD",  # matplotlib tab:purple
+            "green": "#2CA02C",  # matplotlib tab:green
+        }
+    )
+    grey: str = "#7F7F7F"  # matplotlib tab:gray
+    #: Share of the colour in a box fill; the rest is white.
+    fill_strength: float = 0.15
+    #: The same for cluster backgrounds, lighter so boxes stand out on them.
+    cluster_fill_strength: float = 0.07
+    #: Box borders and arrows, in pt.
+    line_width: float = 1.0
+    #: Grey boxes and cluster borders, in pt.
+    grey_line_width: float = 0.5
+    arrow_size: float = 1.0
+    #: Gap between an edge label and its arrow, in pt.
+    edge_label_gap: float = 6.0
+    #: Least space between an edge label and other boxes, edges, labels (pt).
+    label_clearance: float = 3.0
+    #: dot weight of edges running both ways between two boxes; keeps the
+    #: boxes in line so the two edges get separate tracks.
+    two_way_weight: int = 10
+    #: Parallel edges closer than this (pt) count as drawn on top of each other.
+    min_edge_gap: float = 4.0
+    #: Space between label and box border, "x,y" in inches.
+    node_margin: str = "0.2,0.1"
+    #: Space between a cluster's border and its nodes, in pt.
+    cluster_margin: float = 12
+    #: Defaults the source can override (inches).
+    nodesep: float = 0.3
+    ranksep: float = 0.45
+    #: Edges run horizontally and vertically only.
+    splines: str = "ortho"
+    #: Gap between a flowchart and its caption (the PDF has no margin).
+    caption_gap: str = "0.3em"
 
 
 @dataclass(frozen=True)
@@ -246,6 +307,7 @@ class Theme:
     images: ImageScaling = field(default_factory=ImageScaling)
     icons: Icons = field(default_factory=Icons)
     structures: Structures = field(default_factory=Structures)
+    flowcharts: Flowcharts = field(default_factory=Flowcharts)
     annotations: Annotations = field(default_factory=Annotations)
 
     def replace(self, **groups) -> "Theme":

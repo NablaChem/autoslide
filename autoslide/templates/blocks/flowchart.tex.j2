@@ -1,0 +1,13 @@
+<# A Graphviz flowchart of a ```flowchart block. Context:
+     path     PDF path
+     height   \includegraphics height putting it at the figure scale
+     caption  optional caption
+
+   Centred; a chart wider than the line overflows evenly on both sides
+   rather than being shrunk, so its labels keep their size.
+   A tight box: no space before or after it. #>
+\noindent\makebox[\linewidth]{\includegraphics[height=<< height >>]{<< path >>}}\par
+<% if caption %>
+\vspace{<< theme.flowcharts.caption_gap >>}
+{\centering\textcolor{<< theme.colors.muted >>}{<< caption | inline >>}\par}
+<% endif %>

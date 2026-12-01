@@ -20,6 +20,7 @@ class BlockType(Enum):
     SCHEMATIC = "schematic"
     CODE = "code"
     STRUCTURE = "structure"
+    FLOWCHART = "flowchart"
     POSTER_COLUMN_BREAK = "poster_column_break"
     POSTER_COLUMN_CLOSE = "poster_column_close"
 

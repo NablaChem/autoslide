@@ -101,6 +101,7 @@ $$\hat y(\mathbf{x}_q) = \sum_{i=1}^{ N } w_i {k}(\mathbf{x}_i, \mathbf{x}_q)$$
 - ````plot: Caption` - Matplotlib plots with axes
 - ````schematic: Caption` - Matplotlib diagrams without tick marks
 - ````structure` - Chemical structures, one SMILES per line, drawn at a fixed scale (a row on full-width slides, stacked in columns)
+- ````flowchart[:caption]` - Graphviz DOT flowcharts styled by the theme: nodes and edges take a colour `class` (blue, orange, red, purple, green, grey), clusters group; edges are routed orthogonally, text matches plot axis labels, direction is chosen automatically unless `rankdir` is set
 - ````language` - Syntax-highlighted code
 - `| Header |` - Tables
 - `[1] Text` - Numbered footnote

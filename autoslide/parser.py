@@ -5,7 +5,7 @@ from typing import List, Dict, Tuple
 from tqdm import tqdm
 
 from .models import Block, BlockType
-from . import figures, structures
+from . import figures, flowcharts, structures
 
 
 class MarkdownBeamerParser:
@@ -19,6 +19,7 @@ class MarkdownBeamerParser:
         self.output_dir = output_dir
         self.pending_figures = []  # Store figure info for later generation
         self.used_structures = set()  # Structure PDFs referenced in this run
+        self.pending_flowcharts = []  # Drawn once each slide's layout is known
         self.is_poster = False
 
     def parse(self, markdown_text: str) -> List[List[Block]]:
@@ -240,6 +241,12 @@ class MarkdownBeamerParser:
                     )
                     self.current_slide_blocks.append(structure_block)
                     i = new_i
+                elif line.strip().startswith("```flowchart"):
+                    flowchart_block, new_i = self._parse_flowchart_block(
+                        lines, i, source_map
+                    )
+                    self.current_slide_blocks.append(flowchart_block)
+                    i = new_i
                 elif "plot" in line or "schematic" in line:
                     # Handle plot/schematic blocks (generate figures)
                     plot_block, new_i = self._parse_fenced_code_block(lines, i)
@@ -271,6 +278,7 @@ class MarkdownBeamerParser:
 
         # Generate all pending figures now that we know each slide's layout
         self._generate_all_pending_figures()
+        self._generate_pending_flowcharts()
         structures.remove_stale(self._structures_dir(), self.used_structures)
 
         if self.is_poster:
@@ -371,6 +379,66 @@ class MarkdownBeamerParser:
             {"files": [s.filename for s in drawn]},
         )
         return block, i + 1
+
+    def _flowcharts_dir(self) -> str:
+        return os.path.normpath(
+            os.path.join(self.output_dir, "..", "assets", "generated", "flowcharts")
+        )
+
+    def _parse_flowchart_block(
+        self, lines: List[str], start_i: int, source_map
+    ) -> Tuple[Block, int]:
+        """Parse a ```flowchart[:caption] block (DOT source).
+
+        Like plots, the drawing depends on the slide layout (its canvas), so it
+        is generated once the whole slide is known.
+        """
+        caption = lines[start_i].strip()[len("```flowchart"):]
+        caption = caption[1:].strip() if caption.startswith(":") else ""
+        code_lines = []
+        i = start_i + 1
+        while i < len(lines) and lines[i].strip() != "```":
+            code_lines.append(lines[i])
+            i += 1
+        source_file, line_number = source_map[start_i]
+        origin = f"{source_file}:{line_number}"
+        if i >= len(lines):
+            raise ValueError(f"{origin}: Unclosed flowchart block")
+        source = "\n".join(code_lines).strip()
+        if not source:
+            raise ValueError(f"{origin}: Empty flowchart block")
+
+        block = Block(BlockType.FLOWCHART, source, {"caption": caption})
+        self.pending_flowcharts.append(
+            {"block": block, "slide_index": len(self.slides), "origin": origin}
+        )
+        return block, i + 1
+
+    def _slide_has_columns(self, slide_index: int) -> bool:
+        blocks = (
+            self.slides[slide_index]
+            if slide_index < len(self.slides)
+            else self.current_slide_blocks
+        )
+        return any(block.type == BlockType.COLUMN_BREAK for block in blocks)
+
+    def _generate_pending_flowcharts(self):
+        """Draw every flowchart for the canvas of the layout it sits in."""
+        used = set()
+        for pending in self.pending_flowcharts:
+            block = pending["block"]
+            chart = flowcharts.generate_flowchart(
+                block.content,
+                self._flowcharts_dir(),
+                has_columns=self._slide_has_columns(pending["slide_index"]),
+                is_poster=self.is_poster,
+                origin=pending["origin"],
+            )
+            used.add(chart.filename)
+            block.metadata.update(
+                file=chart.filename, height_in=chart.height_in, shrink=chart.shrink
+            )
+        flowcharts.remove_stale(self._flowcharts_dir(), used)
 
     def _parse_code_block(
         self, lines: List[str], start_i: int

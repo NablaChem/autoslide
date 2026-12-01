@@ -26,7 +26,7 @@ from .layout import (
     chapter_progress,
 )
 from .lists import parse_list
-from . import structures
+from . import flowcharts, structures
 from .models import Block, BlockType
 from .tables import parse_table
 from .theme import Theme, default_theme
@@ -283,6 +283,20 @@ class SlideRenderer:
             stacked=has_columns,
         )
 
+    def _render_flowchart(self, item: LayoutItem, has_columns: bool) -> str:
+        metadata = item.block.metadata
+        is_poster = self.mode == "poster"
+        context = self.column_context if has_columns else self.full_width_context
+        height_limit = getattr(self.theme.images, context)[1]
+        return self.engine.render_block(
+            "blocks/flowchart.tex.j2",
+            path=f"../assets/generated/flowcharts/{metadata['file']}",
+            height=flowcharts.placed_height(
+                metadata["height_in"], metadata["shrink"], height_limit, is_poster
+            ),
+            caption=metadata.get("caption", ""),
+        )
+
     _BLOCK_RENDERERS = {
         BlockType.TEXT: _render_text,
         BlockType.LIST: _render_list,
@@ -291,6 +305,7 @@ class SlideRenderer:
         BlockType.CODE: _render_code,
         BlockType.ANNOTATED_EQUATION: _render_equation,
         BlockType.STRUCTURE: _render_structure,
+        BlockType.FLOWCHART: _render_flowchart,
     }
 
 
