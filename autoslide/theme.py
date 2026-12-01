@@ -120,6 +120,9 @@ class Spacing:
             "*": {"image": "0.5em"},
             # Consecutive one-line lists read as one group.
             "list": {"list": "0.5em"},
+            # Structures sit between list items like an inline element.
+            "structure": {"*": "0.5em"},
+            "*": {"structure": "0.5em"},
         }
     )
 
@@ -157,6 +160,23 @@ class ImageScaling:
     slide: Tuple[float, float] = (1.5, 0.76)
     column: Tuple[float, float] = (1.0, 0.76)
     poster: Tuple[float, float] = (0.95, 0.55)
+
+
+@dataclass(frozen=True)
+class Structures:
+    """Chemical structure drawings (```structure blocks); see ``structures.py``.
+
+    Every molecule is drawn at the same absolute scale so a six-ring has the
+    same size everywhere. Absolute lengths on purpose: a column's \\textwidth
+    differs from the slide's.
+    """
+
+    #: Length of one bond on slides; caffeine is then about 0.4 of a column wide.
+    bond_length: str = "0.6cm"
+    #: Length of one bond on posters. Provisional.
+    poster_bond_length: str = "2cm"
+    #: Vertical gap between molecules stacked inside a column.
+    stack_gap: str = "0.5em"
 
 
 @dataclass(frozen=True)
@@ -225,6 +245,7 @@ class Theme:
     poster:PosterLayout = field(default_factory=PosterLayout)
     images: ImageScaling = field(default_factory=ImageScaling)
     icons: Icons = field(default_factory=Icons)
+    structures: Structures = field(default_factory=Structures)
     annotations: Annotations = field(default_factory=Annotations)
 
     def replace(self, **groups) -> "Theme":

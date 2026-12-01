@@ -1,0 +1,25 @@
+<# Chemical structures of a ```structure block. Context:
+     paths    list of PDF paths, one per molecule
+     scale    \includegraphics scale giving the theme's bond length
+     stacked  true inside a two-column section
+
+   Full width: one row, never wrapped, molecules vertically centred on each
+   other and equally spaced (\hfill before, between and after each).
+   In a column: one molecule per line, horizontally centred.
+   A tight box: no space before or after it. #>
+<% if stacked %>
+{\centering
+<% for path in paths %>
+<% if not loop.first %>
+\vspace{<< theme.structures.stack_gap >>}
+<% endif %>
+\includegraphics[scale=<< scale >>]{<< path >>}\par
+<% endfor %>
+}
+<% else %>
+\noindent\makebox[\linewidth]{\hfill
+<% for path in paths %>
+$\vcenter{\hbox{\includegraphics[scale=<< scale >>]{<< path >>}}}$\hfill
+<% endfor %>
+}
+<% endif %>

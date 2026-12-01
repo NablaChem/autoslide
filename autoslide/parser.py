@@ -5,7 +5,7 @@ from typing import List, Dict, Tuple
 from tqdm import tqdm
 
 from .models import Block, BlockType
-from . import figures
+from . import figures, structures
 
 
 class MarkdownBeamerParser:
@@ -18,6 +18,7 @@ class MarkdownBeamerParser:
         self.input_filename = input_filename
         self.output_dir = output_dir
         self.pending_figures = []  # Store figure info for later generation
+        self.used_structures = set()  # Structure PDFs referenced in this run
         self.is_poster = False
 
     def parse(self, markdown_text: str) -> List[List[Block]]:
@@ -233,7 +234,13 @@ class MarkdownBeamerParser:
                     current_block_source_file = None
 
                 # Parse fenced code block
-                if "plot" in line or "schematic" in line:
+                if line.strip().startswith("```structure"):
+                    structure_block, new_i = self._parse_structure_block(
+                        lines, i, source_map
+                    )
+                    self.current_slide_blocks.append(structure_block)
+                    i = new_i
+                elif "plot" in line or "schematic" in line:
                     # Handle plot/schematic blocks (generate figures)
                     plot_block, new_i = self._parse_fenced_code_block(lines, i)
                     if plot_block:
@@ -264,6 +271,7 @@ class MarkdownBeamerParser:
 
         # Generate all pending figures now that we know each slide's layout
         self._generate_all_pending_figures()
+        structures.remove_stale(self._structures_dir(), self.used_structures)
 
         if self.is_poster:
             self._validate_poster()
@@ -324,6 +332,45 @@ class MarkdownBeamerParser:
         self.pending_figures.append(figure_info)
 
         return image_block, i + 1
+
+    def _structures_dir(self) -> str:
+        return os.path.normpath(
+            os.path.join(self.output_dir, "..", "assets", "generated", "structures")
+        )
+
+    def _parse_structure_block(
+        self, lines: List[str], start_i: int, source_map
+    ) -> Tuple[Block, int]:
+        """Parse a ```structure block (one SMILES per line) and draw it.
+
+        Drawings don't depend on the slide layout, so unlike plots they are
+        generated right away.
+        """
+        code_lines = []
+        i = start_i + 1
+        while i < len(lines) and lines[i].strip() != "```":
+            code_lines.append(lines[i])
+            i += 1
+        if i >= len(lines):
+            raise ValueError(
+                f"Unclosed structure block starting at line {start_i + 1}"
+            )
+
+        smiles = structures.parse_smiles_lines("\n".join(code_lines))
+        source_file, line_number = source_map[start_i]
+        origin = f"{source_file}:{line_number}"
+        if not smiles:
+            raise ValueError(f"{origin}: Empty structure block")
+        drawn = structures.generate_structures(
+            smiles, self._structures_dir(), origin
+        )
+        self.used_structures.update(s.filename for s in drawn)
+        block = Block(
+            BlockType.STRUCTURE,
+            "\n".join(smiles),
+            {"files": [s.filename for s in drawn]},
+        )
+        return block, i + 1
 
     def _parse_code_block(
         self, lines: List[str], start_i: int

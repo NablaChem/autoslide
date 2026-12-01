@@ -26,6 +26,7 @@ from .layout import (
     chapter_progress,
 )
 from .lists import parse_list
+from . import structures
 from .models import Block, BlockType
 from .tables import parse_table
 from .theme import Theme, default_theme
@@ -267,6 +268,21 @@ class SlideRenderer:
         )
         return latex
 
+    def _render_structure(self, item: LayoutItem, has_columns: bool) -> str:
+        settings = self.theme.structures
+        bond_length = (
+            settings.poster_bond_length if self.mode == "poster" else settings.bond_length
+        )
+        return self.engine.render_block(
+            "blocks/structure.tex.j2",
+            paths=[
+                f"../assets/generated/structures/{name}"
+                for name in item.block.metadata["files"]
+            ],
+            scale=structures.graphics_scale(bond_length),
+            stacked=has_columns,
+        )
+
     _BLOCK_RENDERERS = {
         BlockType.TEXT: _render_text,
         BlockType.LIST: _render_list,
@@ -274,6 +290,7 @@ class SlideRenderer:
         BlockType.IMAGE: _render_image,
         BlockType.CODE: _render_code,
         BlockType.ANNOTATED_EQUATION: _render_equation,
+        BlockType.STRUCTURE: _render_structure,
     }
 
 
