@@ -45,3 +45,11 @@ def test_build_context_skips_caches_and_hidden_files():
     assert Path("docker/Dockerfile") in files
     assert Path("templates/preamble.tex.j2") in files
     assert not any("__pycache__" in p.parts or p.name.startswith(".") for p in files)
+
+
+def test_nodocker_runs_cli_in_process(monkeypatch):
+    calls = []
+    monkeypatch.setattr("autoslide.cli.main", lambda **kw: calls.append(kw))
+    monkeypatch.setattr(launcher, "_check_docker", lambda: calls.append("docker"))
+    launcher.main(["--nodocker", "talk.md", "--poster"])
+    assert calls == [{"args": ["talk.md", "--poster"], "prog_name": "autoslide"}]

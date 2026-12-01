@@ -26,14 +26,28 @@ VOLUME = "autoslide-pkgs"
 PACKAGE_DIR = Path(__file__).resolve().parent
 
 USAGE = """\
-usage: autoslide [--rebuild] MARKDOWN_FILE [autoslide options]
+usage: autoslide [--rebuild | --nodocker] MARKDOWN_FILE [autoslide options]
 
 Runs autoslide in Docker. The markdown file must lie in or below the current
 directory, which is mounted into the container.
 
   --rebuild   rebuild the Docker image before running
+  --nodocker  run with the local toolchain instead (needs XeLaTeX, Graphviz,
+              ... and `pip install "autoslide[native]"`)
   --help-cli  show the options of autoslide itself
 """
+
+
+def run_locally(args: List[str]) -> None:
+    """Run autoslide in this Python, without Docker."""
+    try:
+        from .cli import main as cli_main
+    except ImportError as error:
+        sys.exit(
+            f"--nodocker needs autoslide's Python dependencies ({error.name} is "
+            'missing): pip install "autoslide[native]"'
+        )
+    cli_main(args=args, prog_name="autoslide")
 
 
 def _package_files() -> List[Path]:
@@ -121,9 +135,14 @@ def main(argv: Optional[List[str]] = None) -> None:
         return
 
     rebuild = "--rebuild" in args
-    args = [arg for arg in args if arg != "--rebuild"]
+    nodocker = "--nodocker" in args
+    args = [arg for arg in args if arg not in ("--rebuild", "--nodocker")]
     if "--help-cli" in args:
         args = ["--help"]
+
+    if nodocker:
+        run_locally(args)
+        return
 
     cwd = Path.cwd().resolve()
     for index, arg in enumerate(args):

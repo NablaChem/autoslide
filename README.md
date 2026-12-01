@@ -2,7 +2,7 @@
 
 Presentation slides in markdown, converted to LaTeX Beamer and then PDF with automatic annotations for equations: all the fun and none of the work! LLM-friendly.
 
-![Annotated equations](examples/example-04-equations.png)
+![Annotated equations](https://raw.githubusercontent.com/NablaChem/autoslide/main/examples/example-04-equations.png)
 
 is generated from this:
 
@@ -33,51 +33,51 @@ $$\hat y(\mathbf{x}_q) = \sum_{i=1}^{ N } w_i {k}(\mathbf{x}_i, \mathbf{x}_q)$$
 
 ### Title Page
 
-![Title page](examples/example-01-titlepage.png)
+![Title page](https://raw.githubusercontent.com/NablaChem/autoslide/main/examples/example-01-titlepage.png)
 
-[→ Source](examples/example-01-titlepage.md)
+[→ Source](https://github.com/NablaChem/autoslide/blob/main/examples/example-01-titlepage.md)
 
 ### Section Slide
 
-![Section slide](examples/example-02-section.png)
+![Section slide](https://raw.githubusercontent.com/NablaChem/autoslide/main/examples/example-02-section.png)
 
-[→ Source](examples/example-02-section.md)
+[→ Source](https://github.com/NablaChem/autoslide/blob/main/examples/example-02-section.md)
 
 ### Two-Column Layout with Icons and Table
 
-![Two-column layout](examples/example-03-twocolumns.png)
+![Two-column layout](https://raw.githubusercontent.com/NablaChem/autoslide/main/examples/example-03-twocolumns.png)
 
-[→ Source](examples/example-03-twocolumns.md)
+[→ Source](https://github.com/NablaChem/autoslide/blob/main/examples/example-03-twocolumns.md)
 
 ### Annotated Equations
 
-![Annotated equations](examples/example-04-equations.png)
+![Annotated equations](https://raw.githubusercontent.com/NablaChem/autoslide/main/examples/example-04-equations.png)
 
-[→ Source](examples/example-04-equations.md)
+[→ Source](https://github.com/NablaChem/autoslide/blob/main/examples/example-04-equations.md)
 
 ### Matplotlib Plots
 
-![Matplotlib plot](examples/example-05-plot.png)
+![Matplotlib plot](https://raw.githubusercontent.com/NablaChem/autoslide/main/examples/example-05-plot.png)
 
-[→ Source](examples/example-05-plot.md)
+[→ Source](https://github.com/NablaChem/autoslide/blob/main/examples/example-05-plot.md)
 
 ### Code Blocks
 
-![Code block](examples/example-06-code.png)
+![Code block](https://raw.githubusercontent.com/NablaChem/autoslide/main/examples/example-06-code.png)
 
-[→ Source](examples/example-06-code.md)
+[→ Source](https://github.com/NablaChem/autoslide/blob/main/examples/example-06-code.md)
 
 ### Section Breaks
 
-![Section breaks](examples/example-07-sectionbreaks.png)
+![Section breaks](https://raw.githubusercontent.com/NablaChem/autoslide/main/examples/example-07-sectionbreaks.png)
 
-[→ Source](examples/example-07-sectionbreaks.md)
+[→ Source](https://github.com/NablaChem/autoslide/blob/main/examples/example-07-sectionbreaks.md)
 
 ### Summary Slide
 
-![Summary slide](examples/example-08-summary.png)
+![Summary slide](https://raw.githubusercontent.com/NablaChem/autoslide/main/examples/example-08-summary.png)
 
-[→ Source](examples/example-08-summary.md)
+[→ Source](https://github.com/NablaChem/autoslide/blob/main/examples/example-08-summary.md)
 
 ## Syntax Reference
 
@@ -176,18 +176,18 @@ theme = default_theme().replace(spacing=Spacing(
 
 The `autoslide` command runs everything in Docker, so the only requirements are
 [Docker Desktop](https://www.docker.com/products/docker-desktop/) (macOS,
-Windows) or Docker Engine (Linux), and [uv](https://docs.astral.sh/uv/) (or
-pipx) to install the command. The same steps work on macOS, Linux and Windows:
+Windows) or Docker Engine (Linux), plus Python to install the command. The same steps
+work on macOS, Linux and Windows:
 
 ```bash
-uv tool install /path/to/autoslide        # or: pipx install /path/to/autoslide
+pip install autoslide        # or: uv tool install autoslide / pipx install autoslide
 ```
 
 The first run builds the Docker image locally (a few minutes: it downloads a
 minimal TeX Live, Graphviz, RDKit, matplotlib, the Fira fonts and the Phosphor
-icons). After that a deck starts in a second or two. When autoslide itself
-changes, reinstall it with `uv tool install --reinstall /path/to/autoslide` and
-the image is rebuilt on next use; `autoslide --rebuild talk.md` forces it.
+icons). After that a deck starts in a second or two. After `pip install -U
+autoslide` the image is rebuilt on next use; `autoslide --rebuild talk.md`
+forces it.
 
 ## Usage
 
@@ -231,6 +231,12 @@ autoslide-pkgs` starts over.
 ### Without Docker
 
 With XeLaTeX, latexmk, pdfcrop, Ghostscript, Poppler, Graphviz and the Fira
-fonts installed locally, `pip install "/path/to/autoslide[native]"` and
-`python -m autoslide.cli lecture.md` work as well. Icons are read from
-`icons/` in the checkout or from `$AUTOSLIDE_ICONS`.
+fonts installed locally, `--nodocker` runs autoslide directly on your machine:
+
+```bash
+pip install "autoslide[native]"
+autoslide --nodocker lecture.md
+```
+
+Icons are read from `icons/` in a source checkout or from `$AUTOSLIDE_ICONS`;
+`:requires:` packages are not installed, only reported if missing.
