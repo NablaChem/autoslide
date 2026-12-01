@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "autoslide"
+version = "0.1.0"
+description = "Presentation slides and posters in markdown, rendered to PDF via LaTeX Beamer"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.9"
+# The `autoslide` command only needs the standard library and Docker: all
+# rendering happens inside the image. `native` installs the Python side for
+# running `python -m autoslide.cli` with a local LaTeX toolchain.
+dependencies = []
+dynamic = ["optional-dependencies"]
+
+[project.scripts]
+autoslide = "autoslide.launcher:main"
+
+[tool.setuptools]
+packages = ["autoslide"]
+
+[tool.setuptools.package-data]
+autoslide = ["templates/**/*.j2", "docker/*"]
+
+[tool.setuptools.dynamic.optional-dependencies]
+native = { file = ["autoslide/docker/requirements.txt"] }

@@ -39,6 +39,9 @@ class Cover:
     affiliation: str = ""
     email: str = ""
     web: str = ""
+    #: Extra pip requirements (``:requires:``); never rendered, read by
+    #: ``requirements.py`` before the document is built.
+    requires: str = ""
 
     def __bool__(self) -> bool:
         return bool(
@@ -52,6 +55,7 @@ _COVER_FIELDS = {
     ":affiliation:": "affiliation",
     ":email:": "email",
     ":web:": "web",
+    ":requires:": "requires",
 }
 #: These fields keep their ``:name:`` prefix on the value because it doubles
 #: as ``:name:`` icon syntax (see ``icons.py``) once ``_contacts`` runs it

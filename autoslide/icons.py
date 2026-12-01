@@ -17,6 +17,10 @@ _ICON_PATTERN = re.compile(r":([a-zA-Z0-9_-]+):")
 #: Repository root, where the shared ``icons/`` directory lives.
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+#: Directory holding the Phosphor weights (``light/``, ...); the Docker image
+#: points this elsewhere via ``$AUTOSLIDE_ICONS``.
+ICONS_DIR = os.environ.get("AUTOSLIDE_ICONS", os.path.join(_ROOT, "icons"))
+
 
 def process_icons(
     text: str,
@@ -46,7 +50,7 @@ def render_icon(
     theme = theme or default_theme()
     engine = engine or templating.engine(theme)
 
-    source = os.path.join(_ROOT, "icons", "light", f"{icon_name}-light.svg")
+    source = os.path.join(ICONS_DIR, "light", f"{icon_name}-light.svg")
     if not os.path.exists(source):
         return f":{icon_name}:"
 

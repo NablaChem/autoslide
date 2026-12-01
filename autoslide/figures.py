@@ -58,7 +58,7 @@ def generate_figure_file(
     try:
         # Execute Python script using subprocess
         result = subprocess.run(
-            ["python", temp_script_path],
+            [sys.executable, temp_script_path],
             capture_output=True,
             text=True,
             cwd=output_dir,

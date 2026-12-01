@@ -1,0 +1,12 @@
+cairosvg
+click
+jinja2
+matplotlib
+numpy
+packaging
+pypdf
+pillow
+pygments
+rdkit
+scipy
+tqdm

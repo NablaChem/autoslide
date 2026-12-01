@@ -7,6 +7,7 @@ import click
 
 from .parser import MarkdownBeamerParser
 from .renderer import PosterRenderer, SlideRenderer
+from .requirements import ensure_requirements
 
 #: Markers that make a document a poster rather than a slide deck.
 POSTER_MARKERS = ("=|=", "===")
@@ -36,6 +37,8 @@ def main(markdown_file, no_cache, poster, tracing):
 
     with open(markdown_file, "r", encoding="utf-8") as handle:
         markdown_content = handle.read()
+
+    ensure_requirements(markdown_content)
 
     is_poster = poster
     if is_poster is None:

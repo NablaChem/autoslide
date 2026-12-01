@@ -174,27 +174,63 @@ theme = default_theme().replace(spacing=Spacing(
 
 ## Installation
 
+The `autoslide` command runs everything in Docker, so the only requirements are
+[Docker Desktop](https://www.docker.com/products/docker-desktop/) (macOS,
+Windows) or Docker Engine (Linux), and [uv](https://docs.astral.sh/uv/) (or
+pipx) to install the command. The same steps work on macOS, Linux and Windows:
+
 ```bash
-pip install click jinja2 matplotlib numpy tqdm cairosvg pygments
+uv tool install /path/to/autoslide        # or: pipx install /path/to/autoslide
 ```
 
-Requirements:
-- Python 3.x
-- XeLaTeX (via TeX Live or similar)
-- latexmk
-- Fira Sans font
+The first run builds the Docker image locally (a few minutes: it downloads a
+minimal TeX Live, Graphviz, RDKit, matplotlib, the Fira fonts and the Phosphor
+icons). After that a deck starts in a second or two. When autoslide itself
+changes, reinstall it with `uv tool install --reinstall /path/to/autoslide` and
+the image is rebuilt on next use; `autoslide --rebuild talk.md` forces it.
 
 ## Usage
 
+Run `autoslide` in the directory containing your markdown:
+
 ```bash
-$ python -m autoslide.cli lecture.md
+$ autoslide lecture.md
 Parsed 15 slides
 Generating 8 figures...
-Generating figures: 100%|██████████| 8/8 [00:12<00:00,  1.5s/figure]
 Generated lecture-autoslide/lecture.tex
 Compiling LaTeX to PDF...
 LaTeX compilation successful
-PDF copied to lecture.pdf
+PDF copied to /work/lecture.pdf
 ```
 
-AutoSlide creates an output directory, generates LaTeX, compiles to PDF, and copies the result back.
+AutoSlide creates an output directory, generates LaTeX, compiles to PDF, and
+copies the result back. The current directory is mounted into the container
+(as `/work`), so the output directory, its cache, `assets/`, a local
+`autoslide_theme.py` and `autoslide-templates/` all live on your machine just
+as with a local install. Everything the deck uses - images, `># includes` -
+must therefore lie in or below the directory you run `autoslide` from.
+`autoslide --help-cli` lists autoslide's own options (`--no-cache`,
+`--poster`, ...), which are passed through.
+
+### Extra Python packages for plots
+
+Plot code that needs more than numpy, scipy and matplotlib declares it on the
+title slide, one or more comma-separated pip requirements per line:
+
+```markdown
+##### Electronic Structure
+:author: A. Author
+:requires: pyscf, ase>=3.22
+```
+
+Missing packages are installed on first use into the Docker volume
+`autoslide-pkgs` and stay there for every later run and every deck. Packages
+autoslide itself relies on keep the versions of the image. `docker volume rm
+autoslide-pkgs` starts over.
+
+### Without Docker
+
+With XeLaTeX, latexmk, pdfcrop, Ghostscript, Poppler, Graphviz and the Fira
+fonts installed locally, `pip install "/path/to/autoslide[native]"` and
+`python -m autoslide.cli lecture.md` work as well. Icons are read from
+`icons/` in the checkout or from `$AUTOSLIDE_ICONS`.
