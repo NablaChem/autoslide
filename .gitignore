@@ -3,3 +3,7 @@ __pycache__
 build/
 *.egg-info/
 dist/
+docs/examples/*-autoslide/
+docs/examples/*-autoposter/
+docs/examples/*.pdf
+docs/examples/assets/generated/
