@@ -35,7 +35,7 @@ RUN tlmgr install \
       collection-latex xetex latexmk pdfcrop \
       fontspec lm \
       beamer beamerposter translator \
-      pgf tikzmark tcolorbox \
+      pgf tikzmark tcolorbox tikzfill \
       booktabs colortbl footmisc fancyvrb etoolbox xkeyval type1cm \
  && rm -rf /opt/texlive/tlpkg/backups /opt/texlive/texmf-var/web2c/*/*.log \
            /opt/texlive/tlpkg/texlive.tlpdb.main.* /opt/texlive/install-tl* \
