@@ -43,6 +43,8 @@ class Colors:
     table_header_bg: str = "ncblue!20"
     table_row_bg: str = "ncblue!10"
     icon_bg: str = "ncblue!20"
+    #: Ring around icons drawn in outline style (highlight-box titles).
+    icon_outline: str = "ncblue"
     #: Chapter progress bar along the bottom edge of content slides; empty
     #: means it follows ``primary``.
     progress: str = ""
@@ -267,6 +269,8 @@ class Icons:
     glyph_size: str = "1.08em"
     #: Shifts the icon left by half the circle diameter.
     lead_shift: str = "-0.36em"
+    #: Ring width for outline-style icons (highlight-box titles).
+    outline_width: str = "0.06em"
     color: str = "#0A2D64"
     aliases: Dict[str, str] = field(
         default_factory=lambda: {"email": "envelope", "web": "globe"}

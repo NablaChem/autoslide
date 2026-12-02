@@ -27,8 +27,13 @@ def process_icons(
     output_dir: str = ".",
     theme: Optional[Theme] = None,
     engine: Optional[templating.TemplateEngine] = None,
+    outline: bool = False,
 ) -> str:
-    """Replace every ``:name:`` in ``text`` with a rendered icon badge."""
+    """Replace every ``:name:`` in ``text`` with a rendered icon badge.
+
+    ``outline`` draws a thin ring instead of a filled disc (used where the
+    icon sits on a coloured background, e.g. a highlight-box title).
+    """
     theme = theme or default_theme()
     engine = engine or templating.engine(theme)
 
@@ -36,7 +41,8 @@ def process_icons(
         text = text.replace(f":{alias}:", f":{target}:")
 
     return _ICON_PATTERN.sub(
-        lambda match: render_icon(match.group(1), output_dir, theme, engine), text
+        lambda match: render_icon(match.group(1), output_dir, theme, engine, outline),
+        text,
     )
 
 
@@ -45,6 +51,7 @@ def render_icon(
     output_dir: str = ".",
     theme: Optional[Theme] = None,
     engine: Optional[templating.TemplateEngine] = None,
+    outline: bool = False,
 ) -> str:
     """Return LaTeX for one icon, or the literal ``:name:`` if unavailable."""
     theme = theme or default_theme()
@@ -67,7 +74,9 @@ def render_icon(
             )
             return f":{icon_name}:"
 
-    return engine.render_block("blocks/icon.tex.j2", pdf_filename=pdf_filename)
+    return engine.render_block(
+        "blocks/icon.tex.j2", pdf_filename=pdf_filename, outline=outline
+    )
 
 
 def _source_is_newer(source_file: str, target_file: str) -> bool:

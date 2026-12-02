@@ -434,7 +434,8 @@ fits without shrinking the text, unless you set `rankdir`.
 `!!! Title` starts a box that stresses one statement: the title sits in a filled row, the lines below it
 form the statement, and a thin bar runs down the left edge. The box spans the full width of the slide or
 column it sits in. The statement ends at the next blank line and holds plain text and inline math only -
-no lists, tables or `$$` equations. Colours and paddings come from `theme.highlight`.
+no lists, tables or `$$` equations. An icon in the title (`!!! :lightbulb: Title`) is drawn with a thin
+ring instead of the usual filled disc. Colours and paddings come from `theme.highlight`.
 
 === "Rendered"
 
@@ -449,7 +450,7 @@ no lists, tables or `$$` equations. Colours and paddings come from `theme.highli
 
     Kernel ridge regression fits the weights in closed form, so training reduces to one linear solve.
 
-    !!! Central result
+    !!! :lightbulb: Central result
     The cost of training is dominated by solving the linear system for the weights. For $N$ training points
     this scales as $\mathcal{O}(N^3)$ in time and $\mathcal{O}(N^2)$ in memory, which limits plain KRR to
     a few ten thousand points.

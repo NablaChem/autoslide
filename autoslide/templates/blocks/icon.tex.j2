@@ -1,3 +1,5 @@
-<# An inline icon badge: coloured disc with the glyph centred on it.
-   Context: pdf_filename (the recoloured icon, already next to the .tex). #>
-\hspace{<< theme.icons.lead_shift >>}\begin{tikzpicture}[baseline=-0.5ex] \fill[<< theme.colors.icon_bg >>] (0,0) circle (<< theme.icons.circle_radius >>); \node[inner sep=0pt] at (0,0) {\includegraphics[width=<< theme.icons.glyph_size >>,height=<< theme.icons.glyph_size >>]{<< pdf_filename >>}}; \end{tikzpicture}
+<# An inline icon badge: coloured disc (or, with ``outline``, a thin ring)
+   with the glyph centred on it.
+   Context: pdf_filename (the recoloured icon, already next to the .tex),
+            outline (bool, optional). #>
+\hspace{<< theme.icons.lead_shift >>}\begin{tikzpicture}[baseline=-0.5ex] <% if outline | default(false) %>\draw[<< theme.colors.icon_outline >>, line width=<< theme.icons.outline_width >>]<% else %>\fill[<< theme.colors.icon_bg >>]<% endif %> (0,0) circle (<< theme.icons.circle_radius >>); \node[inner sep=0pt] at (0,0) {\includegraphics[width=<< theme.icons.glyph_size >>,height=<< theme.icons.glyph_size >>]{<< pdf_filename >>}}; \end{tikzpicture}

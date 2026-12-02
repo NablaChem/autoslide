@@ -2,7 +2,7 @@
 
 Kernel ridge regression fits the weights in closed form, so training reduces to one linear solve.
 
-!!! Central result
+!!! :lightbulb: Central result
 The cost of training is dominated by solving the linear system for the weights. For $N$ training points
 this scales as $\mathcal{O}(N^3)$ in time and $\mathcal{O}(N^2)$ in memory, which limits plain KRR to
 a few ten thousand points.

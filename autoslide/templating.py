@@ -106,10 +106,12 @@ class TemplateEngine:
         """
         return self.render(template_name, **context).rstrip("\n")
 
-    def _render_icons(self, text: str) -> str:
+    def _render_icons(self, text: str, outline: bool = False) -> str:
         from . import icons  # deferred: icons renders through this engine
 
-        return icons.process_icons(text, self.output_dir, self.theme, self)
+        return icons.process_icons(
+            text, self.output_dir, self.theme, self, outline=outline
+        )
 
     def fingerprint(self) -> str:
         """Hash of the theme plus every template file that could be loaded."""
