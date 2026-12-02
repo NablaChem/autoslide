@@ -1,0 +1,25 @@
+<# A highlight box: ``!!! Title`` followed by a one-paragraph statement.
+   Context:
+     title   str, one line
+     body    str, plain text and inline math
+
+   Spans the full width it sits in (slide, column or poster box). A thin bar
+   runs down the whole left edge, over the filled title row and the lighter
+   body. Like every block, a tight box: no skip above or below.
+#>
+<% set h = theme.highlight %>
+\begin{tcolorbox}[
+  enhanced, sharp corners, width=\linewidth,
+  before skip=0pt, after skip=0pt,
+  boxrule=0pt, colframe=<< h.body_bg >>,
+  colback=<< h.body_bg >>, colbacktitle=<< h.title_bg >>,
+  coltitle=<< h.title_fg >>, fonttitle=\bfseries,
+  boxsep=0pt, halign=flush left, halign title=flush left,
+  left=\dimexpr<< h.bar_width >>+<< h.padding >>\relax, right=<< h.padding >>,
+  lefttitle=\dimexpr<< h.bar_width >>+<< h.padding >>\relax, righttitle=<< h.padding >>,
+  toptitle=<< h.title_padding >>, bottomtitle=<< h.title_padding >>,
+  top=<< h.body_padding >>, bottom=<< h.body_padding >>,
+  overlay={\fill[<< h.bar >>] (frame.north west) rectangle ([xshift=<< h.bar_width >>]frame.south west);},
+  title={\mbox{<< title | inline | icons >>}}]
+<< body | inline >>
+\end{tcolorbox}

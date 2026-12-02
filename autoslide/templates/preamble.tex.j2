@@ -8,7 +8,8 @@
    \textwidth and column widths are what annotation placement is calibrated
    against, and any drift silently misplaces every annotation.
 
-   Context: mode, tracing (bool), pygments_styles (str, may be empty).
+   Context: mode, tracing (bool), pygments_styles (str, may be empty),
+            highlights (bool, optional: the document has !!! boxes).
 #>
 <% block documentclass %>
 <% if mode == "poster" %>
@@ -161,8 +162,10 @@
 \usepackage{booktabs}
 \usepackage{fancyvrb}
 \usepackage{color}
-<% if tracing %>
+<% if tracing or highlights | default(false) %>
+<# Highlight boxes and --tracing frames #>
 \usepackage{tcolorbox}
+\tcbuselibrary{skins}
 <% endif %>
 <% endblock %>
 

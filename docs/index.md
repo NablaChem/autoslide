@@ -429,6 +429,46 @@ fits without shrinking the text, unless you set `rankdir`.
     ::: kernels.png: Caption below the image
     ````
 
+### Highlight boxes
+
+`!!! Title` starts a box that stresses one statement: the title sits in a filled row, the lines below it
+form the statement, and a thin bar runs down the left edge. The box spans the full width of the slide or
+column it sits in. The statement ends at the next blank line and holds plain text and inline math only -
+no lists, tables or `$$` equations. Colours and paddings come from `theme.highlight`.
+
+=== "Rendered"
+
+    ![17-highlight page 1](img/17-highlight-1.png)
+
+    ![17-highlight page 2](img/17-highlight-2.png)
+
+=== "Markdown"
+
+    ````markdown
+    ### Highlight boxes
+
+    Kernel ridge regression fits the weights in closed form, so training reduces to one linear solve.
+
+    !!! Central result
+    The cost of training is dominated by solving the linear system for the weights. For $N$ training points
+    this scales as $\mathcal{O}(N^3)$ in time and $\mathcal{O}(N^2)$ in memory, which limits plain KRR to
+    a few ten thousand points.
+
+    ### Highlight boxes in columns
+
+    !!! Prediction
+    A prediction is a weighted sum over all training points,
+    $\hat y(\mathbf{x}_q) = \sum_{i=1}^{N} w_i\, k(\mathbf{x}_i, \mathbf{x}_q)$,
+    so each query costs $\mathcal{O}(N)$ once the weights are known.
+
+    -|-
+
+    Costs at a glance
+    - Training: one linear solve
+    - Prediction: one kernel row
+    - Memory: the full kernel matrix
+    ````
+
 ### Summary slides
 
 A `?` before the title marks a summary slide with a highlighted header. The trailing `#` characters are

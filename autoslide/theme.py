@@ -241,6 +241,27 @@ class Flowcharts:
 
 
 @dataclass(frozen=True)
+class Highlight:
+    """``!!! Title`` highlight boxes; see ``templates/blocks/highlight.tex.j2``.
+
+    A thin bar runs down the left edge, a filled title row sits on top and the
+    statement below it on a lighter tint. Lengths in em so posters scale.
+    """
+
+    bar: str = "ncorange"
+    title_bg: str = "ncorange!35"
+    title_fg: str = "ncblue"
+    body_bg: str = "ncorange!8"
+    bar_width: str = "0.2em"
+    #: Space between the box edges and the text, left/right of title and body.
+    padding: str = "0.5em"
+    #: Space above and below the title text.
+    title_padding: str = "0.25em"
+    #: Space above and below the statement.
+    body_padding: str = "0.4em"
+
+
+@dataclass(frozen=True)
 class Icons:
     circle_radius: str = "0.72em"
     glyph_size: str = "1.08em"
@@ -308,6 +329,7 @@ class Theme:
     icons: Icons = field(default_factory=Icons)
     structures: Structures = field(default_factory=Structures)
     flowcharts: Flowcharts = field(default_factory=Flowcharts)
+    highlight: Highlight = field(default_factory=Highlight)
     annotations: Annotations = field(default_factory=Annotations)
 
     def replace(self, **groups) -> "Theme":

@@ -537,6 +537,14 @@ class MarkdownBeamerParser:
 
         content = "\n".join(lines)
 
+        # Highlight box: "!!! Title" followed by the statement
+        first = lines[0].strip()
+        if first == "!!!" or first.startswith("!!! "):
+            self.current_slide_blocks.append(
+                self._highlight_block(lines, start_line, source_file)
+            )
+            return
+
         # Check for equation ($$ may be preceded by a heading line in the same block)
         equation_start = next(
             (i for i, l in enumerate(lines) if l.startswith("$$")), -1
@@ -610,6 +618,37 @@ class MarkdownBeamerParser:
 
         # Default to text block
         self.current_slide_blocks.append(Block(BlockType.TEXT, content))
+
+    def _highlight_block(
+        self, lines: List[str], start_line: int = None, source_file: str = None
+    ) -> Block:
+        """Build a ``!!! Title`` highlight block.
+
+        The statement is a single paragraph of plain text and inline math: it is
+        pushed straight into LaTeX, so other blocks cannot nest inside it.
+        """
+        source_file = source_file if source_file is not None else self.input_filename
+        start_line = start_line or 1
+
+        def fail(offset: int, message: str):
+            raise ValueError(f"{source_file}:{start_line + offset}: {message}")
+
+        title = lines[0].strip()[3:].strip()
+        if not title:
+            fail(0, "Highlight block needs a title: '!!! Title'")
+        body = [line.strip() for line in lines[1:]]
+        if not any(body):
+            fail(0, "Highlight block needs a statement below its title")
+        for offset, line in enumerate(body, start=1):
+            if line.startswith("$$"):
+                fail(offset, "Highlight blocks take inline math only, not $$ equations")
+            if re.match(r"^-(\s|$)", line) or re.match(r"^\d+\.\s", line):
+                fail(offset, "Highlight blocks cannot contain lists")
+            if line.startswith("|"):
+                fail(offset, "Highlight blocks cannot contain tables")
+            if line.startswith("!!!"):
+                fail(offset, "Highlight blocks cannot be nested; separate them by a blank line")
+        return Block(BlockType.HIGHLIGHT, "\n".join(body), {"title": title})
 
     def _is_markdown_table(self, lines: List[str]) -> bool:
         """Check if lines represent a markdown table."""

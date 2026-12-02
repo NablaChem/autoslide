@@ -104,6 +104,7 @@ $$\hat y(\mathbf{x}_q) = \sum_{i=1}^{ N } w_i {k}(\mathbf{x}_i, \mathbf{x}_q)$$
 - ````flowchart[:caption]` - Graphviz DOT flowcharts styled by the theme: nodes and edges take a colour `class` (blue, orange, red, purple, green, grey), clusters group; edges are routed orthogonally, text matches plot axis labels, direction is chosen automatically unless `rankdir` is set
 - ````language` - Syntax-highlighted code
 - `| Header |` - Tables
+- `!!! Title` followed by a statement - Highlight box (plain text and inline math only)
 - `[1] Text` - Numbered footnote
 - `[*] Text` - Unnumbered footnote
 - `// Comment` - Ignored

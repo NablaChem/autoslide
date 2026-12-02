@@ -136,6 +136,9 @@ class SlideRenderer:
             "mode": self.mode,
             "tracing": self.tracing,
             "pygments_styles": code.style_defs(),
+            "highlights": any(
+                block.type == BlockType.HIGHLIGHT for slide in slides for block in slide
+            ),
         }
 
     # -- slides -------------------------------------------------------
@@ -301,6 +304,13 @@ class SlideRenderer:
             caption=metadata.get("caption", ""),
         )
 
+    def _render_highlight(self, item: LayoutItem, has_columns: bool) -> str:
+        return self.engine.render_block(
+            "blocks/highlight.tex.j2",
+            title=item.block.metadata["title"],
+            body=item.block.content,
+        )
+
     _BLOCK_RENDERERS = {
         BlockType.TEXT: _render_text,
         BlockType.LIST: _render_list,
@@ -310,6 +320,7 @@ class SlideRenderer:
         BlockType.ANNOTATED_EQUATION: _render_equation,
         BlockType.STRUCTURE: _render_structure,
         BlockType.FLOWCHART: _render_flowchart,
+        BlockType.HIGHLIGHT: _render_highlight,
     }
 
 
