@@ -24,6 +24,10 @@ from typing import List, Optional
 IMAGE = "autoslide"
 VOLUME = "autoslide-pkgs"
 PACKAGE_DIR = Path(__file__).resolve().parent
+#: autoslide options whose value is a path that must be mapped into /work.
+OPTIONS_WITH_PATH = ("--theme",)
+#: autoslide options taking a value that is not a path.
+OPTIONS_WITH_VALUE = ("--primary-color", "--accent-color")
 
 USAGE = """\
 usage: autoslide [--rebuild | --nodocker] MARKDOWN_FILE [autoslide options]
@@ -128,6 +132,38 @@ def _container_path(argument: str, cwd: Path) -> Optional[str]:
     return relative.as_posix()
 
 
+def container_args(args: List[str], cwd: Path) -> List[str]:
+    """``args`` with the markdown file and ``--theme`` paths mapped into /work."""
+    args = list(args)
+
+    def to_container(arg: str) -> str:
+        inside = _container_path(arg, cwd)
+        if inside is None:
+            sys.exit(
+                f"{arg} is outside the current directory; run autoslide from "
+                "a directory that contains it."
+            )
+        return inside
+
+    markdown_done = False
+    index = 0
+    while index < len(args):
+        arg = args[index]
+        if arg in OPTIONS_WITH_PATH and index + 1 < len(args):
+            args[index + 1] = to_container(args[index + 1])
+            index += 2
+            continue
+        if arg.startswith("--theme="):
+            args[index] = "--theme=" + to_container(arg[len("--theme="):])
+        elif arg in OPTIONS_WITH_VALUE:
+            index += 1  # skip the value
+        elif not arg.startswith("-") and not markdown_done:
+            args[index] = to_container(arg)
+            markdown_done = True
+        index += 1
+    return args
+
+
 def main(argv: Optional[List[str]] = None) -> None:
     args = list(sys.argv[1:] if argv is None else argv)
     if not args or args[0] in ("-h", "--help"):
@@ -144,17 +180,7 @@ def main(argv: Optional[List[str]] = None) -> None:
         run_locally(args)
         return
 
-    cwd = Path.cwd().resolve()
-    for index, arg in enumerate(args):
-        if not arg.startswith("-"):
-            inside = _container_path(arg, cwd)
-            if inside is None:
-                sys.exit(
-                    f"{arg} is outside the current directory; run autoslide from "
-                    "a directory that contains it."
-                )
-            args[index] = inside
-            break
+    args = container_args(args, Path.cwd().resolve())
 
     _check_docker()
     tag = image_tag()

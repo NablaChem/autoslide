@@ -8,7 +8,7 @@ from autoslide import templating
 from autoslide.cache import OutputCache
 from autoslide.models import Block, BlockType
 from autoslide.renderer import SlideRenderer
-from autoslide.theme import Colors, default_theme
+from autoslide.theme import Colors, default_theme, load_theme
 
 
 @pytest.fixture(autouse=True)
@@ -106,4 +106,43 @@ def test_theme_colour_reaches_the_output(tmp_path, parse):
     ).render_document(parse("### Slide ###\nHeading\n- a\n- b"))
     assert "\\definecolor{hotpink}{RGB}{255,0,255}" in latex
     assert "\\textcolor{hotpink}" in latex
-    assert "ncblue" not in latex
+    # Legacy names follow the role, so old user templates still compile.
+    assert "\\colorlet{ncblue}{hotpink}" in latex
+
+
+def test_with_colors_restyles_every_derived_colour(tmp_path, parse):
+    theme = default_theme().with_colors(primary="#1E5631", accent=(200, 30, 40))
+    assert theme.colors.definitions["primary"] == (30, 86, 49)
+    assert theme.primary_hex == "#1E5631"
+    assert theme.flowchart_text_color == theme.flowchart_default_color == "#1E5631"
+    assert theme.icon_color == "#1E5631"
+    assert theme.fingerprint() != default_theme().fingerprint()
+    latex = SlideRenderer(
+        output_dir=str(tmp_path), no_cache=True, theme=theme
+    ).render_document(parse("### Slide ###\n| a | b |\n|---|---|\n| 1 | 2 |"))
+    assert "\\definecolor{primary}{RGB}{30,86,49}" in latex
+    assert "\\definecolor{accent}{RGB}{200,30,40}" in latex
+    assert "primary!20" in latex
+    # The default theme is untouched.
+    assert default_theme().primary_hex == "#0A2D64"
+
+
+def test_with_colors_rejects_garbage():
+    with pytest.raises(ValueError):
+        default_theme().with_colors(primary="green")
+
+
+def test_load_theme_reads_file_next_to_markdown(tmp_path):
+    (tmp_path / "autoslide_theme.py").write_text(
+        "from autoslide.theme import default_theme\n"
+        "theme = default_theme().with_colors(primary='#1E5631')\n"
+    )
+    assert load_theme(source_dir=str(tmp_path)).primary_hex == "#1E5631"
+    assert load_theme(source_dir=str(tmp_path / "missing")) is not None
+
+
+def test_load_theme_requires_theme_variable(tmp_path):
+    path = tmp_path / "t.py"
+    path.write_text("x = 1\n")
+    with pytest.raises(ValueError):
+        load_theme(str(path))

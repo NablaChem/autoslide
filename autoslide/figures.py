@@ -5,10 +5,18 @@ import hashlib
 import json
 import tempfile
 import subprocess
+from typing import Optional
+
 from .models import BlockType
 
 
-def compute_figure_hash(code: str, block_type: BlockType, has_columns: bool, is_poster: bool = False) -> str:
+def compute_figure_hash(
+    code: str,
+    block_type: BlockType,
+    has_columns: bool,
+    is_poster: bool = False,
+    axis_color: Optional[str] = None,
+) -> str:
     """Hash all inputs that determine the figure's visual output."""
     data = json.dumps(
         {
@@ -17,6 +25,7 @@ def compute_figure_hash(code: str, block_type: BlockType, has_columns: bool, is_
             "has_columns": has_columns,
             "is_poster": is_poster,
             "style": {k: list(v) if isinstance(v, tuple) else v for k, v in PLOT_STYLE.items()},
+            "axis_color": axis_color or _default_axis_color(),
         },
         sort_keys=True,
     )
@@ -30,6 +39,7 @@ def generate_figure_file(
     has_columns: bool = False,
     output_dir: str = ".",
     is_poster: bool = False,
+    axis_color: Optional[str] = None,
 ):
     """Generate a single figure file with the specified parameters."""
     if "figsize" in code:
@@ -48,7 +58,9 @@ def generate_figure_file(
         )
 
     # Create Python script for subplot execution (filename relative to output_dir)
-    python_script = create_matplotlib_script(code, block_type, filename, has_columns, is_poster)
+    python_script = create_matplotlib_script(
+        code, block_type, filename, has_columns, is_poster, axis_color=axis_color
+    )
 
     # Write script to temporary file
     with tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False) as temp_file:
@@ -105,12 +117,16 @@ PLOT_STYLE = {
     "line_width": 2,
     "marker_size": 12,
     "spine_width": 1,
-    # Colors
-    "ncblue": "#0A2D64",  # Navy blue color from beamer theme
     # Legend styling
     "legend_frame": False,  # No frame around legend
     "legend_framealpha": 0.0,  # Transparent background
 }
+
+
+def _default_axis_color() -> str:
+    from .theme import default_theme
+
+    return default_theme().primary_hex
 
 
 def canvas_size(has_columns: bool = False, is_poster: bool = False):
@@ -151,6 +167,7 @@ def create_matplotlib_script(
     output_filename: str,
     has_columns: bool = False,
     is_poster: bool = False,
+    axis_color: Optional[str] = None,
 ) -> str:
     """Create complete Python script for matplotlib figure generation."""
 
@@ -171,24 +188,24 @@ def create_matplotlib_script(
     line_width = str(PLOT_STYLE["line_width"])
     marker_size = str(PLOT_STYLE["marker_size"])
     spine_width = str(PLOT_STYLE["spine_width"])
-    ncblue = PLOT_STYLE["ncblue"]
+    axis_color = axis_color or _default_axis_color()
     # Configure schematic vs plot styling
     if block_type == BlockType.SCHEMATIC:
         style_config = f"""
-# Configure for schematic (no tick marks, thick axes in navy blue)
+# Configure for schematic (no tick marks, thick axes in the theme's primary colour)
 # Applied to every panel, so multi-panel figures (e.g. from plt.subplots) stay consistent
-ncblue = '{ncblue}'
+axis_color = '{axis_color}'
 for ax in plt.gcf().get_axes():
     ax.spines['left'].set_linewidth({spine_width})
-    ax.spines['left'].set_color(ncblue)
+    ax.spines['left'].set_color(axis_color)
     ax.spines['bottom'].set_linewidth({spine_width})
-    ax.spines['bottom'].set_color(ncblue)
+    ax.spines['bottom'].set_color(axis_color)
     ax.spines['top'].set_visible(False)
     ax.spines['right'].set_visible(False)
 
-    # Set axis label colors to navy blue
-    ax.xaxis.label.set_color(ncblue)
-    ax.yaxis.label.set_color(ncblue)
+    # Set axis label colors to the theme's primary colour
+    ax.xaxis.label.set_color(axis_color)
+    ax.yaxis.label.set_color(axis_color)
 
     # Remove all ticks
     ax.set_xticks([])
@@ -196,23 +213,23 @@ for ax in plt.gcf().get_axes():
 """
     else:  # PLOT
         style_config = f"""
-# Configure for plot (with tick marks, thick axes in navy blue)
+# Configure for plot (with tick marks, thick axes in the theme's primary colour)
 # Applied to every panel, so multi-panel figures (e.g. from plt.subplots) stay consistent
-ncblue = '{ncblue}'
+axis_color = '{axis_color}'
 for ax in plt.gcf().get_axes():
     ax.spines['left'].set_linewidth({spine_width})
-    ax.spines['left'].set_color(ncblue)
+    ax.spines['left'].set_color(axis_color)
     ax.spines['bottom'].set_linewidth({spine_width})
-    ax.spines['bottom'].set_color(ncblue)
+    ax.spines['bottom'].set_color(axis_color)
     ax.spines['top'].set_visible(False)
     ax.spines['right'].set_visible(False)
 
-    # Set axis label colors to navy blue
-    ax.xaxis.label.set_color(ncblue)
-    ax.yaxis.label.set_color(ncblue)
+    # Set axis label colors to the theme's primary colour
+    ax.xaxis.label.set_color(axis_color)
+    ax.yaxis.label.set_color(axis_color)
 
-    # Keep tick marks for plots with navy blue color, as thick as the axis lines
-    ax.tick_params(axis='both', which='major', direction='out', width={spine_width}, length=6, colors=ncblue)
+    # Keep tick marks for plots in the theme's primary colour, as thick as the axis lines
+    ax.tick_params(axis='both', which='major', direction='out', width={spine_width}, length=6, colors=axis_color)
 """
 
     script = f"""

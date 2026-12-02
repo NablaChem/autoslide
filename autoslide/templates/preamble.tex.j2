@@ -36,6 +36,9 @@
 <% for name, rgb in theme.colors.definitions.items() %>
 \definecolor{<< name >>}{RGB}{<< rgb[0] >>,<< rgb[1] >>,<< rgb[2] >>}
 <% endfor %>
+<% for name, role in theme.colors.aliases.items() if name not in theme.colors.definitions %>
+\colorlet{<< name >>}{<< theme.colors[role] >>}
+<% endfor %>
 <% endblock %>
 
 <% block geometry %>

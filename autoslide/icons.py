@@ -61,12 +61,14 @@ def render_icon(
     if not os.path.exists(source):
         return f":{icon_name}:"
 
-    pdf_filename = f"{icon_name}-light.pdf"
+    color = theme.icon_color
+    # Colour in the name: a restyled deck must not reuse icons of the old colour.
+    pdf_filename = f"{icon_name}-light-{color.lstrip('#').lower()}.pdf"
     pdf_path = os.path.join(os.path.abspath(output_dir), pdf_filename)
 
     if not os.path.exists(pdf_path) or _source_is_newer(source, pdf_path):
         try:
-            convert_svg_to_pdf(source, pdf_path, theme.icons.color)
+            convert_svg_to_pdf(source, pdf_path, color)
         except Exception as error:  # missing cairosvg, unreadable SVG, ...
             print(
                 f"Warning: Could not convert icon {icon_name} to PDF: {error}",

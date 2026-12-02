@@ -6,10 +6,12 @@ from tqdm import tqdm
 
 from .models import Block, BlockType
 from . import figures, flowcharts, structures
+from .theme import default_theme
 
 
 class MarkdownBeamerParser:
-    def __init__(self, input_filename=None, output_dir="."):
+    def __init__(self, input_filename=None, output_dir=".", theme=None):
+        self.theme = theme or default_theme()
         self.blocks = []
         self.footnotes = {}
         self.current_slide_blocks = []
@@ -433,6 +435,7 @@ class MarkdownBeamerParser:
                 has_columns=self._slide_has_columns(pending["slide_index"]),
                 is_poster=self.is_poster,
                 origin=pending["origin"],
+                theme=self.theme,
             )
             used.add(chart.filename)
             block.metadata.update(
@@ -508,7 +511,10 @@ class MarkdownBeamerParser:
             code = figure_info["code"]
             block_type = figure_info["block_type"]
 
-            hash_str = figures.compute_figure_hash(code, block_type, has_columns, is_poster=self.is_poster)
+            hash_str = figures.compute_figure_hash(
+                code, block_type, has_columns, is_poster=self.is_poster,
+                axis_color=self.theme.primary_hex,
+            )
             hash_filename = f"{hash_str}.pdf"
             hash_path = os.path.join(generated_dir, hash_filename)
 
@@ -518,7 +524,8 @@ class MarkdownBeamerParser:
 
             if not os.path.exists(hash_path):
                 figures.generate_figure_file(
-                    code, block_type, hash_filename, has_columns, generated_dir, is_poster=self.is_poster
+                    code, block_type, hash_filename, has_columns, generated_dir,
+                    is_poster=self.is_poster, axis_color=self.theme.primary_hex,
                 )
             figure_info["image_block"].metadata["height_fraction"] = figures.height_fraction(
                 hash_path, has_columns, is_poster=self.is_poster

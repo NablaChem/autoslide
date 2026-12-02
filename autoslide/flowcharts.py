@@ -111,9 +111,10 @@ def gvpr_program(theme: Optional[Theme] = None, is_poster: bool = False) -> str:
 
     ``ARGV[0]`` is the ``rankdir`` used when the source sets none.
     """
-    fc = (theme or default_theme()).flowcharts
+    theme = theme or default_theme()
+    fc = theme.flowcharts
     node_size, edge_size = text_sizes(is_poster)
-    text = {"fontname": fc.font, "fontcolor": fc.text_color}
+    text = {"fontname": fc.font, "fontcolor": theme.flowchart_text_color}
 
     def box(color: str, pen: float, filled: bool) -> dict:
         attrs = {"shape": "box", "color": color, "penwidth": pen, "margin": fc.node_margin}
@@ -154,8 +155,8 @@ def gvpr_program(theme: Optional[Theme] = None, is_poster: bool = False) -> str:
             "labelfontsize": edge_size,
         }
 
-    colors = {"default": fc.default_color, **fc.colors}
-    node_styles = {"default": box(fc.default_color, fc.line_width, filled=False)}
+    colors = {"default": theme.flowchart_default_color, **fc.colors}
+    node_styles = {"default": box(theme.flowchart_default_color, fc.line_width, filled=False)}
     edge_styles = {name: edge(color) for name, color in colors.items()}
     cluster_styles = {"default": cluster(fc.grey, fc.grey_line_width)}
     for name, color in fc.colors.items():

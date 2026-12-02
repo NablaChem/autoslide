@@ -119,6 +119,30 @@ colour, font and length from the `Theme` in `autoslide/theme.py`. Templates use
 LaTeX-safe delimiters: `<% ... %>` for statements, `<< ... >>` for expressions,
 `<# ... #>` for comments.
 
+### Theme file and colours
+
+autoslide uses the first theme it finds: `--theme FILE`, then
+`autoslide_theme.py` next to the markdown, then
+`~/.config/autoslide/autoslide_theme.py` (with `--nodocker` only, since Docker
+can't see your home directory). The file is plain Python that sets `theme`:
+
+```python
+# autoslide_theme.py
+from autoslide.theme import default_theme
+
+theme = default_theme().with_colors(primary="#1E5631")  # dark green
+```
+
+Every colour comes from two base colours: `primary` (frame titles, headings,
+tables, icons, plot axes, flowcharts) and `accent` (section titles, highlight
+boxes). Tints are xcolor expressions such as `primary!15`, so they change
+along with the base colour. To change the colours for a single run without
+editing any file, use:
+
+```bash
+autoslide talk.md --primary-color '#1E5631' --accent-color '#C8A000'
+```
+
 ### Overriding a template
 
 Drop a file with the same relative name into a template directory - searched in

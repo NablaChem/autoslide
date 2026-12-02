@@ -8,6 +8,7 @@ import click
 from .parser import MarkdownBeamerParser
 from .renderer import PosterRenderer, SlideRenderer
 from .requirements import ensure_requirements
+from .theme import load_theme
 
 #: Markers that make a document a poster rather than a slide deck.
 POSTER_MARKERS = ("=|=", "===")
@@ -30,7 +31,24 @@ POSTER_MARKERS = ("=|=", "===")
     is_flag=True,
     help="Draw red border around every block for layout debugging",
 )
-def main(markdown_file, no_cache, poster, tracing):
+@click.option(
+    "--theme",
+    "theme_path",
+    type=click.Path(exists=True, dir_okay=False),
+    help="Theme file defining `theme` (default: autoslide_theme.py next to the "
+    "markdown, else ~/.config/autoslide/autoslide_theme.py)",
+)
+@click.option(
+    "--primary-color",
+    metavar="#RRGGBB",
+    help="Primary colour for this run (frame titles, headings, tables, plots, ...)",
+)
+@click.option(
+    "--accent-color",
+    metavar="#RRGGBB",
+    help="Accent colour for this run (section titles, highlight boxes)",
+)
+def main(markdown_file, no_cache, poster, tracing, theme_path, primary_color, accent_color):
     """Convert markdown file to LaTeX beamer presentation or A0 poster."""
     base_name = os.path.splitext(os.path.basename(markdown_file))[0]
     source_dir = os.path.dirname(os.path.abspath(markdown_file))
@@ -39,6 +57,13 @@ def main(markdown_file, no_cache, poster, tracing):
         markdown_content = handle.read()
 
     ensure_requirements(markdown_content)
+
+    try:
+        theme = load_theme(theme_path, source_dir).with_colors(
+            primary=primary_color, accent=accent_color
+        )
+    except ValueError as error:
+        raise click.BadParameter(str(error))
 
     is_poster = poster
     if is_poster is None:
@@ -49,7 +74,7 @@ def main(markdown_file, no_cache, poster, tracing):
     os.makedirs(output_dir, exist_ok=True)
     output_file = os.path.join(output_dir, f"{base_name}.tex")
 
-    slides = MarkdownBeamerParser(markdown_file, output_dir).parse(markdown_content)
+    slides = MarkdownBeamerParser(markdown_file, output_dir, theme=theme).parse(markdown_content)
     print(
         f"Parsed {len(slides)} slides ({'poster' if is_poster else 'slides'} mode)",
         file=sys.stderr,
@@ -61,6 +86,7 @@ def main(markdown_file, no_cache, poster, tracing):
         no_cache=no_cache,
         tracing=tracing,
         source_dir=source_dir,
+        theme=theme,
     )
     latex_output = renderer.render_document(slides, base_name)
 

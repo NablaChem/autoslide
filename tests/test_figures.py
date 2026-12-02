@@ -63,3 +63,4 @@ ax.plot([1, 2, 3], [1, 4, 9])
 """
     generate_figure_file(code, BlockType.PLOT, "figure.pdf", output_dir=str(tmp_path))
     assert height_fraction(str(tmp_path / "figure.pdf")) == 1.0
+

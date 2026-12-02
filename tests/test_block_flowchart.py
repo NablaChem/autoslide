@@ -55,13 +55,15 @@ def test_theme_pass_sets_class_style_and_ncblue_text():
     assert "ellipse" not in out and "dashed" not in out
     assert fc.colors["red"] in out
     # Box text is ncblue, the edge label takes the red of its arrow.
-    assert len(re.findall(rf'\bfontcolor="{fc.text_color}"', out)) == 2
+    text_color = default_theme().flowchart_text_color
+    assert text_color == "#0A2D64"
+    assert len(re.findall(rf'\bfontcolor="{text_color}"', out)) == 2
     assert f'fontcolor="{fc.colors["red"]}"' in out
 
 
 def test_unclassed_edge_label_is_default_colour():
     out = styled('digraph { a -> b [label="x"]; }')
-    color = default_theme().flowcharts.default_color
+    color = default_theme().flowchart_default_color
     assert len(re.findall(rf'\bfontcolor="{color}"', out)) == 3
 
 

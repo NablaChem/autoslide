@@ -5,15 +5,35 @@ scaling factor - templates and layout code read them from here instead. That
 makes a restyle a one-file change and keeps the *measurement* document used for
 annotation placement dimensionally identical to the document it measures for.
 
-A user can override any of it by dropping an ``autoslide_theme.py`` next to
-their markdown that defines ``theme = default_theme().replace(...)``; see
-``templating.user_template_dirs`` for where that file is looked up.
+A user can override any of it with an ``autoslide_theme.py`` next to their
+markdown (or in ``~/.config/autoslide/``, or passed as ``--theme FILE``) that
+defines ``theme = default_theme().replace(...)``; see :func:`load_theme`.
+``--primary-color`` / ``--accent-color`` change just the two base colours.
 """
 
+import os
+import re
 import json
+import importlib.util
 import hashlib
 from dataclasses import dataclass, field, replace, asdict
-from typing import Dict, Tuple
+from typing import Dict, Optional, Tuple
+
+
+RGB = Tuple[int, int, int]
+
+
+def parse_color(value) -> RGB:
+    """``"#1E5631"``, ``"1E5631"`` or ``(30, 86, 49)`` as an RGB tuple."""
+    if isinstance(value, str):
+        text = value.strip().lstrip("#")
+        if not re.fullmatch(r"[0-9A-Fa-f]{6}", text):
+            raise ValueError(f"not a colour: {value!r} (expected #RRGGBB)")
+        return tuple(int(text[i : i + 2], 16) for i in (0, 2, 4))
+    rgb = tuple(int(c) for c in value)
+    if len(rgb) != 3 or not all(0 <= c <= 255 for c in rgb):
+        raise ValueError(f"not a colour: {value!r} (expected three values 0-255)")
+    return rgb
 
 
 @dataclass(frozen=True)
@@ -21,34 +41,51 @@ class Colors:
     """LaTeX colour names plus the RGB values they are defined with.
 
     ``definitions`` is what ends up in ``\\definecolor``; the other fields name
-    the *role* a colour plays so templates never hardcode ``ncblue``.
+    the *role* a colour plays. Every role is derived from the two definitions
+    ``primary`` and ``accent`` (tints as xcolor expressions like
+    ``primary!15``), so changing those two RGB values restyles everything -
+    see :meth:`Theme.with_colors`. ``ncblue`` and ``ncorange`` stay defined as
+    aliases for user templates written against the old names.
     """
 
-    definitions: Dict[str, Tuple[int, int, int]] = field(
+    definitions: Dict[str, RGB] = field(
         default_factory=lambda: {
-            "ncblue": (10, 45, 100),
-            "ncorange": (221, 150, 51),
-            "navyblue": (221, 150, 51),
+            "primary": (10, 45, 100),  # ncblue
+            "accent": (221, 150, 51),  # ncorange
         }
     )
-    primary: str = "ncblue"
-    accent: str = "ncorange"
-    section_title: str = "navyblue"
+    #: Legacy colour names -> the role (field of this class) they stand for;
+    #: defined with \\colorlet unless ``definitions`` has them.
+    aliases: Dict[str, str] = field(
+        default_factory=lambda: {"ncblue": "primary", "ncorange": "accent"}
+    )
+    primary: str = "primary"
+    accent: str = "accent"
+    section_title: str = "accent"
     muted: str = "gray"
     on_primary: str = "white"
 
-    # Tints derived from ``primary``. Kept as explicit strings so a theme can
-    # point them at an entirely different colour if it wants to.
-    node_fill: str = "ncblue!15"
-    table_header_bg: str = "ncblue!20"
-    table_row_bg: str = "ncblue!10"
-    icon_bg: str = "ncblue!20"
-    #: Ring around icons drawn in outline style (highlight-box titles).
-    icon_outline: str = "ncblue"
-    #: Chapter progress bar along the bottom edge of content slides; empty
-    #: means it follows ``primary``.
+    node_fill: str = "primary!15"
+    table_header_bg: str = "primary!20"
+    table_row_bg: str = "primary!10"
+    icon_bg: str = "primary!20"
+    icon_outline: str = "primary"
     progress: str = ""
 
+    def hex(self, name: str) -> str:
+        """``#RRGGBB`` of a colour in ``definitions`` (following aliases)."""
+        if name not in self.definitions and name in self.aliases:
+            name = getattr(self, self.aliases[name])
+        if name not in self.definitions:
+            raise ValueError(
+                f"colour {name!r} is not in theme.colors.definitions; "
+                "graphics outside LaTeX (plots, flowcharts, icons) need its RGB value"
+            )
+        return "#{:02X}{:02X}{:02X}".format(*self.definitions[name])
+
+    @property
+    def primary_hex(self) -> str:
+        return self.hex(self.primary)
 
 @dataclass(frozen=True)
 class Fonts:
@@ -199,8 +236,9 @@ class Flowcharts:
 
     #: Light, like the slide body text.
     font: str = "Fira Sans Light"
-    text_color: str = "#0A2D64"
-    default_color: str = "#0A2D64"
+    #: Empty means the theme's primary colour.
+    text_color: str = ""
+    default_color: str = ""
     colors: Dict[str, str] = field(
         default_factory=lambda: {
             "blue": "#0A2D64",  # ncblue
@@ -250,10 +288,10 @@ class Highlight:
     statement below it on a lighter tint. Lengths in em so posters scale.
     """
 
-    bar: str = "ncorange"
-    title_bg: str = "ncorange!35"
-    title_fg: str = "ncblue"
-    body_bg: str = "ncorange!8"
+    bar: str = "accent"
+    title_bg: str = "accent!35"
+    title_fg: str = "primary"
+    body_bg: str = "accent!8"
     bar_width: str = "0.2em"
     #: Space between the box edges and the text, left/right of title and body.
     padding: str = "0.5em"
@@ -271,7 +309,8 @@ class Icons:
     lead_shift: str = "-0.36em"
     #: Ring width for outline-style icons (highlight-box titles).
     outline_width: str = "0.06em"
-    color: str = "#0A2D64"
+    #: Empty means the theme's primary colour.
+    color: str = ""
     aliases: Dict[str, str] = field(
         default_factory=lambda: {"email": "envelope", "web": "globe"}
     )
@@ -340,6 +379,37 @@ class Theme:
         """Return a copy with whole groups swapped, e.g. ``replace(colors=...)``."""
         return replace(self, **groups)
 
+    def with_colors(self, primary=None, accent=None) -> "Theme":
+        """Copy with the primary and/or accent colour changed.
+
+        Takes ``"#RRGGBB"`` or an ``(r, g, b)`` tuple; every tint, the frame
+        title bar, tables, highlight boxes, flowcharts, icons and plot axes
+        follow. ``default_theme().with_colors(primary="#1E5631")`` gives a
+        dark green deck.
+        """
+        definitions = dict(self.colors.definitions)
+        if primary is not None:
+            definitions[self.colors.primary] = parse_color(primary)
+        if accent is not None:
+            definitions[self.colors.accent] = parse_color(accent)
+        return replace(self, colors=replace(self.colors, definitions=definitions))
+
+    @property
+    def primary_hex(self) -> str:
+        return self.colors.primary_hex
+
+    @property
+    def flowchart_text_color(self) -> str:
+        return self.flowcharts.text_color or self.primary_hex
+
+    @property
+    def flowchart_default_color(self) -> str:
+        return self.flowcharts.default_color or self.primary_hex
+
+    @property
+    def icon_color(self) -> str:
+        return self.icons.color or self.primary_hex
+
     def fingerprint(self) -> str:
         """Stable hash of every theme value - feeds the output cache key."""
         return hashlib.sha256(
@@ -352,3 +422,39 @@ _DEFAULT = Theme()
 
 def default_theme() -> Theme:
     return _DEFAULT
+
+
+THEME_FILENAME = "autoslide_theme.py"
+
+
+def theme_file(source_dir: Optional[str] = None) -> Optional[str]:
+    """The theme file used when none is given explicitly, if any.
+
+    ``<directory of the markdown file>/autoslide_theme.py``, else
+    ``~/.config/autoslide/autoslide_theme.py``.
+    """
+    candidates = []
+    if source_dir:
+        candidates.append(os.path.join(source_dir, THEME_FILENAME))
+    candidates.append(os.path.expanduser(os.path.join("~/.config/autoslide", THEME_FILENAME)))
+    return next((path for path in candidates if os.path.isfile(path)), None)
+
+
+def load_theme(path: Optional[str] = None, source_dir: Optional[str] = None) -> Theme:
+    """Theme from ``path`` (or the file :func:`theme_file` finds), else the default.
+
+    The file is plain Python that binds ``theme`` to a :class:`Theme`, e.g.::
+
+        from autoslide.theme import default_theme
+        theme = default_theme().with_colors(primary="#1E5631")
+    """
+    path = path or theme_file(source_dir)
+    if path is None:
+        return default_theme()
+    spec = importlib.util.spec_from_file_location("autoslide_user_theme", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    theme = getattr(module, "theme", None)
+    if not isinstance(theme, Theme):
+        raise ValueError(f"{path} must define `theme` as an autoslide.theme.Theme")
+    return theme
